@@ -12,7 +12,9 @@ side by side. It replaces the Python `xt_emu.py`, `pm_emu.py`, `test_pm.py`,
 is here too ([below](#ec-orion-o6); it replaces
 `i8051_emu.py`, `ec_emu.py` and `test_ec.py`). The SE and the sensor
 fusion hub are here as well ([below](#se-and-sfh-cortex-m33); they replace
-`se_emu.py`, `test_se.py`, `test_se_ddr_fn.py` and `test_sfh.py`).
+`se_emu.py`, `test_se.py`, `test_se_ddr_fn.py` and `test_sfh.py`). The
+flash tool FlashUpdate is tested here as well, under QEMU rather than an
+interpreter of its own ([below](#flashupdate-qemu)).
 
 ## Build
 
@@ -318,6 +320,7 @@ this file:
 | `sfh` | [src/sfh](src/sfh/mod.rs) | the sensor fusion hub (turns on `arm`) |
 | `arm` | [src/arm](src/arm/mod.rs) | an ARMv8-M interpreter for the SE and the SFH |
 | `a64` | [src/a64](src/a64/mod.rs) | AArch64: BL2 and BL31 |
+| `fu` | [src/fu](src/fu/mod.rs) | FlashUpdate, the UEFI shell tool, under QEMU |
 
 CI builds the crate and runs its unit tests; the comparisons need CIX's
 image, which CI has not got.
@@ -695,3 +698,58 @@ most of its clock and power framework are stubbed or never asked.
 | [src/sfh/test.rs](src/sfh/test.rs) | the hub's model (timers, mailboxes, control block), the phases, `EXPECTED` |
 | [src/sfh/pyref.rs](src/sfh/pyref.rs) | the Python test of the hub |
 | [test-se.sh](test-se.sh) | all of it in one go |
+
+## FlashUpdate (QEMU)
+
+`sky1emu fu-test` tests the open shell tool
+([edk2-project/Platform/CIX/Sky1/Application/FlashUpdate](../edk2-project/Platform/CIX/Sky1/Application/FlashUpdate/README.md))
+and CIX's `FlashUpdate.efi`. These are UEFI applications, so no
+interpreter here runs them: QEMU's AArch64 UEFI does
+(`qemu-system-aarch64 -M virt`, `edk2-aarch64-code.fd` from Homebrew's
+`qemu` or a distribution's `qemu-efi`).
+
+### What one scenario does
+
+1. The test writes a FAT16 disk ([src/fu/fat.rs](src/fu/fat.rs)). QEMU's
+   `fat:rw:` loses the tail of large files the guest writes, so the test
+   writes and reads the disk itself. The disk holds:
+   * the open tool;
+   * CIX's update driver `FwUpdateProtocolDxe`, from `edk2-platforms`,
+     built RELEASE as on the boards;
+   * a NOR flash in RAM, `Test/MockNorFlashDxe`, filled from `nor.bin`.
+     It has the device path, DiskIo and block I/O of Sky1's NOR flash
+     driver. It can fail a write (`mockfail.txt`) or flip a bit
+     (`mockflip.txt`), and it writes at a tenth of the part's speed;
+   * CIX's tools;
+   * the scenario's files.
+2. The test boots QEMU ([src/fu/qemu.rs](src/fu/qemu.rs)). `startup.nsh`
+   loads the two drivers, runs the scenario's commands and records the
+   shell's `%lasterror%` after each.
+3. The open tool's `-dump` saves the flash, the shell powers off, and the
+   test reads the disk back.
+4. The scenario ([src/fu/test.rs](src/fu/test.rs)) checks every command's
+   output and status, the files written, and the flash byte for byte.
+
+A firmware exception ends the boot after its backtrace.
+
+### Inputs
+
+* The flash images are the boards' builds in `dist/`: `opi6` and
+  `opi6plus` for chain B, `orion-o6` for chain A.
+* CIX's v1.05 comes from `edk2-non-osi`. `--vendor FILE` adds others,
+  such as the v1.04 on the vendors' USB kits.
+* CIX's tools hang under QEMU in their first routine, a set-up of the
+  board's UART at 0x040d0000 that waits on its flag register. That routine
+  is made a no-op in the copy on the disk (`without_uart`; `-v` names it).
+
+### Running it
+
+```sh
+emu/target/release/sky1emu fu-test --build                # builds Test/FlashUpdateTest.dsc in the container first
+emu/target/release/sky1emu fu-test --vendor ~/bios_flash/FlashUpdate.efi --only cix
+```
+
+43 scenarios take about 1.5 minutes (six at a time on a 12-core host). Logs, the
+startup scripts and each final flash are in `out/emu/flashupdate/`. What
+the runs found is in
+[FlashUpdate/differences.md](../edk2-project/Platform/CIX/Sky1/Application/FlashUpdate/differences.md).

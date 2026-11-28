@@ -17,8 +17,9 @@ and StandaloneMM were compared by reading only.
 | Orion O6 EC | Radxa's EC V1.07 | `sky1emu ec-test`: 61 scenarios and the update of each image over the other | 0 differences, 254 expected in 16 kinds | no | [firmware/ec/differences.md](../firmware/ec/differences.md) |
 | TF-A BL2 and BL31 | CIX's build of 2026-07-15 (`v2.7-33527c31abbe`); Radxa's O6 bootloaders of June 2026 (`ed9772217e49`) | `sky1emu a64-test`, `emu/test-a64.sh`: 121 phases (BL2 in 34 configurations, BL31's cold boot, every SMC) | CIX's: 0 differences, 1656 expected in 16 kinds; Radxa's: 0 differences, 1725 expected in 19 kinds | no | [docs/differences-bl2-bl31.md](differences-bl2-bl31.md) |
 | OP-TEE and StandaloneMM (and the containers, certificates and configuration data) | the OP-TEE in CIX's 2026Q3 bootloader2 (`Beta_2.1.5_release-3.17-67e342df9765`), with CIX's StMM | reading: sources, patches and CIX's binaries; StMM's NOR code on the host (`test_stmm_nor.py`) | not compared by running | no | [docs/differences-optee-stmm.md](differences-optee-stmm.md) |
+| FlashUpdate (UEFI shell tool, every board's build, not `--open`) | CIX's `FlashUpdate.efi` v1.05 (`edk2-non-osi`) and v1.04 (the vendors' USB kits) | `sky1emu fu-test`: QEMU's AArch64 UEFI with CIX's real `FwUpdateProtocolDxe` and a NOR flash in RAM, 43 scenarios (27 for the open tool, 8 for each CIX build) | 43 pass; where CIX's tool writes, the flash holds the same bytes | no | [FlashUpdate/differences.md](../edk2-project/Platform/CIX/Sky1/Application/FlashUpdate/differences.md) |
 
-All emulated suites at once: `emu/test-all.sh [--build] [--cov] [--audit]`
+All emulated suites at once (FlashUpdate's among them): `emu/test-all.sh [--build] [--cov] [--audit]`
 (about 14 minutes with coverage); `--build` rebuilds the open firmware
 first with `emu/build-open.sh`.
 
@@ -38,6 +39,13 @@ it has no document in this set.
 For security, or for whether a board boots or stays up; none in the open
 images. Each is shown in an emulator unless marked "read".
 
+* FlashUpdate v1.04 (the vendors' USB kits): on firmware with the 2026Q3
+  update driver (every board's here) it takes the progress percentage for
+  a pointer and stops with an exception after the first 128 KiB of a full
+  image; v1.05 prints "Flash update success." after a failed write and
+  resets into the half-written flash; neither checks that the image's
+  bootloader1 is signed for the board
+  ([FlashUpdate](../edk2-project/Platform/CIX/Sky1/Application/FlashUpdate/differences.md#faults-of-the-vendors-tool-that-the-open-one-does-not-have)).
 * SE: secure boot does not protect CSU_PM: a CSU_PM whose digest or
   signature check fails is started all the same
   ([SE](../firmware/se/differences.md#faults-of-the-vendors-image-that-the-open-one-does-not-have)).

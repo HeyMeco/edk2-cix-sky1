@@ -3,7 +3,7 @@
 name = "sky1emu"
 version = "0.1.0"
 edition = "2021"
-description = "Emulators for the Sky1 boot firmware (SE, CSU_PM, EC, SFH) and the tests that compare the open firmware with the vendors'"
+description = "Emulators for the Sky1 boot firmware (SE, CSU_PM, EC, SFH, BL2/BL31), the FlashUpdate shell tool under QEMU, and the tests that compare the open firmware with the vendors'"
 license = "BSD-2-Clause-Patent"
 publish = false
 
@@ -17,12 +17,13 @@ path = "src/main.rs"
 # in one does not stop the others from building (cargo build --features ec).
 # A finished emulator moves into `default`.
 [features]
-default = ["ec", "a64", "se", "sfh"]
+default = ["ec", "a64", "se", "sfh", "fu"]
 ec = []
 se = ["arm"]
 sfh = ["arm"]
 arm = []
 a64 = []
+fu = []
 
 [profile.release]
 opt-level = 3

@@ -10,6 +10,8 @@ mod cov;
 #[cfg(feature = "ec")]
 mod ec;
 mod elf;
+#[cfg(feature = "fu")]
+mod fu;
 mod pm;
 #[cfg(feature = "se")]
 mod se;
@@ -39,6 +41,10 @@ fn other(cmd: &str, rest: &[String]) -> Option<i32> {
     if let Some(code) = a64::command(cmd, rest) {
         return Some(code);
     }
+    #[cfg(feature = "fu")]
+    if let Some(code) = fu::command(cmd, rest) {
+        return Some(code);
+    }
     None
 }
 
@@ -63,6 +69,8 @@ fn usage() -> i32 {
     eprintln!("{}", sfh::USAGE);
     #[cfg(feature = "a64")]
     eprintln!("{}", a64::USAGE);
+    #[cfg(feature = "fu")]
+    eprintln!("{}", fu::USAGE);
     2
 }
 

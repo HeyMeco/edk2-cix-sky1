@@ -1,0 +1,72 @@
+// @file
+//
+// FlashUpdate: the man page the UEFI shell shows for "FlashUpdate -?" and
+// "help FlashUpdate" (the shell turns -? into help, which reads it from
+// this image's HII resource section).
+//
+// Copyright (c) 2026, edk2-cix contributors.
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+//
+
+/=#
+
+#langdef   en-US "english"
+
+#string STR_GET_HELP_FLASHUPDATE   #language en-US ""
+".TH FlashUpdate 0 "Writes and reads the SPI NOR flash of CIX Sky1 boards."\r\n"
+".SH NAME\r\n"
+"Writes and reads the SPI NOR flash of CIX Sky1 boards (edk2-cix, open).\r\n"
+".SH SYNOPSIS\r\n"
+" \r\n"
+"FlashUpdate -f image [-n] [-force]\r\n"
+"FlashUpdate -s image type [-force]\r\n"
+"FlashUpdate -mem file [-force]\r\n"
+"FlashUpdate -pm file [-force]\r\n"
+"FlashUpdate -r type [file]\r\n"
+"FlashUpdate -dump file\r\n"
+"FlashUpdate -i\r\n"
+".SH OPTIONS\r\n"
+" \r\n"
+"  -f     - Writes a full flash image (header at 0x100000) or an OTA package\r\n"
+"           (header at 0), then resets the system.\r\n"
+"  -n     - With -f: no reset; the new firmware runs from the next reset.\r\n"
+"  -s     - Writes one entry of an image: 1 bootloader1, 2 bootloader2,\r\n"
+"           3 memory_config, 4 pm_config, 7 bootloader3 (UEFI).\r\n"
+"  -mem   - Writes the memory configuration (a file of at most 4 KiB).\r\n"
+"  -pm    - Writes the CSU_PM configuration (a file of at most 4 KiB).\r\n"
+"  -r     - Saves one entry of the flash to a file (default BootLoader1.bin,\r\n"
+"           BootLoader2.bin, MemConfig.bin, CsuPm.bin, BootLoader3.bin, ...).\r\n"
+"           Type 5 reads type 100, as CIX's tool lists it.\r\n"
+"  -dump  - Saves the whole flash to a file.\r\n"
+"  -i     - Shows the flash's entries, the UEFI versions and the signing chain.\r\n"
+"  -force - Writes even when the image's bootloader1 is signed with other keys\r\n"
+"           than the flash's, or an entry does not start the way its type does.\r\n"
+".SH DESCRIPTION\r\n"
+" \r\n"
+"NOTES:\r\n"
+"  1. Writes go through CIX's firmware update protocol (FwUpdateProtocolDxe),\r\n"
+"     as CIX's FlashUpdate.efi does; reads through the NOR flash driver.\r\n"
+"  2. An image is checked before it is written: its header, every entry's\r\n"
+"     place and start, its size against the flash, and the keys of its\r\n"
+"     bootloader1 against the flash's. After the write the flash is read back.\r\n"
+"  3. A full image rewrites the UEFI settings too.\r\n"
+"  4. Keep a backup (-dump) and a way to recover (an SPI programmer).\r\n"
+".SH EXAMPLES\r\n"
+" \r\n"
+"EXAMPLES:\r\n"
+"  * Save the flash, then write a new image:\r\n"
+"    fs0:\> FlashUpdate -dump backup.bin\r\n"
+"    fs0:\> FlashUpdate -f orion-o6_2026Q3.bin\r\n"
+" \r\n"
+"  * Write only UEFI (bootloader3) from a full image, without other changes:\r\n"
+"    fs0:\> FlashUpdate -s orion-o6_2026Q3.bin 7\r\n"
+" \r\n"
+"  * Save the memory configuration:\r\n"
+"    fs0:\> FlashUpdate -r 3 memcfg.bin\r\n"
+".SH RETURNVALUES\r\n"
+" \r\n"
+"RETURN VALUES:\r\n"
+"  SHELL_SUCCESS            The flash was written (and read back) or read.\r\n"
+"  SHELL_INVALID_PARAMETER  An option or the image was not usable.\r\n"
+"  SHELL_SECURITY_VIOLATION The image's bootloader1 keys differ from the flash's.\r\n"
+"  SHELL_DEVICE_ERROR       Writing or reading the flash failed.\r\n"

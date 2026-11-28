@@ -1,0 +1,53 @@
+## @file
+#  FlashUpdate: writes and reads the SPI NOR flash of CIX Sky1 boards from the
+#  UEFI shell; an open replacement for CIX's FlashUpdate.efi
+#  (edk2-non-osi/Platform/CIX/Sky1/FlashTool), see README.md.
+#
+#  Copyright (c) 2026, edk2-cix contributors.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = FlashUpdate
+  FILE_GUID                      = 6E2B3C8A-5F0D-4E41-9C77-1B8A2D40F5C3
+  MODULE_TYPE                    = UEFI_APPLICATION
+  VERSION_STRING                 = 2.0
+  ENTRY_POINT                    = FlashUpdateMain
+  UEFI_HII_RESOURCE_SECTION      = TRUE
+
+[Sources]
+  FlashUpdate.c
+  FlashUpdate.h
+  FlashUpdate.uni
+  FlashUpdateHelp.c
+  Sha256.c
+  Sha256.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  ShellPkg/ShellPkg.dec
+  Platform/CIX/Sky1/Sky1.dec
+  Silicon/CIX/Sky1/CixPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DevicePathLib
+  MemoryAllocationLib
+  PrintLib
+  ShellLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+  UefiRuntimeServicesTableLib
+
+[Protocols]
+  gCixFirmwareUpdateProtocolGuid     ## SOMETIMES_CONSUMES
+  gCixFwVersionProtocolGuid          ## SOMETIMES_CONSUMES
+  gCixFlashBlockIoProtocolGuid       ## SOMETIMES_CONSUMES
+  gEfiDiskIoProtocolGuid             ## SOMETIMES_CONSUMES
+
+[Guids]
+  gCixNorFlashDevicePathGuid         ## SOMETIMES_CONSUMES

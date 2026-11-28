@@ -122,6 +122,15 @@ def edk2_build(cfg, target, version, date, commit, jobs, log_path):
     return fd
 
 
+def flash_tool(cfg, target):
+    """The open FlashUpdate.efi the board's DSC builds
+    (edk2-project/Platform/CIX/Sky1/Application/FlashUpdate)."""
+    tool = ROOT / "Build" / cfg["build_dir"] / f"{target}_GCC5/AARCH64/FlashUpdate.efi"
+    if not tool.exists():
+        die(f"{tool} was not produced")
+    return tool
+
+
 STMM_DSC = "Platform/CIX/Sky1/StandaloneMm/Sky1StandaloneMm.dsc"
 
 
@@ -412,7 +421,7 @@ def check_nv_store(cfg, layout):
 def write_manifest(cfg, outdir, target, version, date, layout, open_info=None,
                    boot_firmware="vendor"):
     files = {}
-    for f in ("cix_flash_all.bin", "cix_flash_ota.bin", "SKY1_BL33_UEFI.fd"):
+    for f in ("cix_flash_all.bin", "cix_flash_ota.bin", "SKY1_BL33_UEFI.fd", "FlashUpdate.efi"):
         p = outdir / f
         files[f] = {"size": p.stat().st_size, "sha256": sha256(p)}
     staged = {p.name: sha256(p) for p in sorted((outdir / "pr/Firmwares").iterdir()) if p.is_file()}
@@ -452,12 +461,16 @@ Files
   cix_flash_all.bin   complete SPI NOR image, unpadded (wipes UEFI settings)
   cix_flash_ota.bin   BL33/UEFI-only update image
   SKY1_BL33_UEFI.fd   raw UEFI firmware device (for debugging)
+  FlashUpdate.efi     the flash tool, built here from source (options as CIX's)
   manifest.json       versions, hashes and flash layout of this build
   SHA256SUMS
 
 Flashing
   From the UEFI shell of the running firmware:
+      FS0:\\> FlashUpdate.efi -dump backup.bin
       FS0:\\> FlashUpdate.efi -f cix_flash_all.bin
+  FlashUpdate refuses an image whose bootloader1 is signed with other keys
+  than the board's (it would not boot); -i shows what is on the flash.
   or write cix_flash_all.bin with an external SPI programmer (1.8 V flash).
   Keep a known-good image and a way to recover (programmer) at hand.
 
@@ -504,6 +517,8 @@ def write_release_binary(cfg, outdir, manifest):
     path = dist / f"{release_name(cfg, manifest)}.bin"
     path.write_bytes(data)
     manifest["outputs"][path.name] = {"size": len(data), "sha256": sha256(path)}
+    # the same source for every board: one copy in dist/, the last built
+    shutil.copyfile(outdir / "FlashUpdate.efi", dist / "FlashUpdate.efi")
     (outdir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     log(f"{cfg['board']}: {path.relative_to(ROOT)} ({len(data) >> 20} MiB)")
     return path
@@ -520,7 +535,7 @@ def make_extras(cfg, outdir, manifest, repo):
     sums = "".join(f"{v['sha256']}  {k}\n" for k, v in manifest["outputs"].items() if not k.endswith("_" + manifest["version"] + ".bin"))
     zpath = dist / f"{stem}_extras.zip"
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in ("cix_flash_all.bin", "cix_flash_ota.bin", "SKY1_BL33_UEFI.fd", "manifest.json"):
+        for f in ("cix_flash_all.bin", "cix_flash_ota.bin", "SKY1_BL33_UEFI.fd", "FlashUpdate.efi", "manifest.json"):
             z.write(outdir / f, f"{stem}/{f}")
         z.writestr(f"{stem}/SHA256SUMS", sums)
         z.writestr(f"{stem}/README.txt", readme)
@@ -607,6 +622,7 @@ def main():
         shutil.rmtree(outdir, ignore_errors=True)
         outdir.mkdir(parents=True)
         fd = edk2_build(cfg, a.target, version, date, commit, a.jobs, outdir / "build.log")
+        shutil.copyfile(flash_tool(cfg, a.target), outdir / "FlashUpdate.efi")
         boot_fw = a.boot_firmware or cfg.get("boot_firmware", "vendor")
         bl1, bl2, open_info = (None, None, None)
         if a.open:

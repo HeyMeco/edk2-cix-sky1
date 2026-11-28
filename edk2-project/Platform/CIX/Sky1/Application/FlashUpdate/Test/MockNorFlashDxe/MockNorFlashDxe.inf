@@ -1,0 +1,45 @@
+## @file
+#  A Sky1 NOR flash in RAM for the FlashUpdate test under QEMU.
+#
+#  Copyright (c) 2026, edk2-cix contributors.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MockNorFlashDxe
+  FILE_GUID                      = 3B5B0E37-6C8E-4D0E-9F51-6A3B2E7C1D90
+  MODULE_TYPE                    = UEFI_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = MockNorFlashDxeEntry
+
+[Sources]
+  MockNorFlashDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Platform/CIX/Sky1/Sky1.dec
+  Silicon/CIX/Sky1/CixPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gCixFlashBlockIoProtocolGuid
+  gCixFwVersionProtocolGuid
+  gEfiDiskIoProtocolGuid
+  gEfiDevicePathProtocolGuid
+  gEfiLoadedImageProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
+
+[Guids]
+  gCixNorFlashDevicePathGuid
+  gEfiFileInfoGuid

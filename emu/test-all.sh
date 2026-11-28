@@ -7,7 +7,9 @@
 #   emu/test-all.sh [--build] [--cov] [--audit]
 #
 # --build rebuilds the open firmware first (emu/build-open.sh: the
-# container); without it the images already in out/emu are used.  --cov and
+# container) and FlashUpdate's QEMU test set (Build/FlashUpdateTest);
+# without it the images already in out/emu are used.  FlashUpdate needs
+# qemu-system-aarch64 with its edk2-aarch64-code.fd.  --cov and
 # --audit go to the suites that have them.  Needs CIX's and Radxa's images
 # (blobs-cache: scripts/fetch-blobs.py; the boards' builds in output/ and
 # dist/ for their PM configurations and flash images).  Logs: out/emu/test/.
@@ -47,5 +49,12 @@ step "EC (Orion O6)" ec
 step "SE and SFH" emu/test-se.sh out/emu/se/se_fw.elf out/emu/sfh/sfh_fw.bin $COV $AUDIT
 # shellcheck disable=SC2086
 step "BL2 and BL31" emu/test-a64.sh $COV --o6
+fu() {
+  emu/target/release/sky1emu fu-test ${BUILD:+--build} > out/emu/test/fu-test.log 2>&1
+  st=$?
+  tail -1 out/emu/test/fu-test.log
+  return $st
+}
+step "FlashUpdate (QEMU)" fu
 [ $bad = 0 ] && echo "=== all suites: no difference" || echo "=== differences found: see out/emu/test/"
 exit $bad

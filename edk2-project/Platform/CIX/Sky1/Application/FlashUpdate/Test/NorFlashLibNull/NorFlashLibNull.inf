@@ -1,0 +1,22 @@
+## @file
+#  NorFlashLib for CIX's FwUpdateProtocolDxe under QEMU: the driver includes
+#  the library's header (NOR_FLASH_INSTANCE) and lists the class, but calls
+#  none of its functions.
+#
+#  Copyright (c) 2026, edk2-cix contributors.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = NorFlashLibNull
+  FILE_GUID                      = 8F0C2E51-1A4B-4E7D-B3C6-5D2A9E0F7B14
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = NorFlashLib
+
+[Sources]
+  NorFlashLibNull.c
+
+[Packages]
+  MdePkg/MdePkg.dec
