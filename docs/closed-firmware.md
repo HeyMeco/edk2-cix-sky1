@@ -16,7 +16,7 @@ prove identical code, and nothing here has been built or boot-tested.
 | `bootloader1.img` #3 | TF-A BL2 | cixtech TF-A, with gaps | yes, if BL1 can be re-signed |
 | `bootloader2.img` | TF-A FIP: BL31 + OP-TEE BL32 (with StandaloneMM) | cixtech TF-A and OP-TEE, with gaps | yes |
 | `csu_pm_config.bin` | PM configuration | `pm_config` generator | yes, byte-identical for both Orange Pi boards |
-| `memory_config.bin` | DRAM configuration | `mem_config` generator | Radxa/Minisforum: built; Orange Pi: not yet decoded |
+| `memory_config.bin` | DRAM configuration | `mem_config` generator | Radxa/Minisforum/Orange Pi (O6 Radxa/Minisforum/OPI6+: built; Orange Pi 6: not yet decoded OPI6+): built |
 | `trustzone_config.bin` | TZC configuration | `trustzone_config` generator | yes |
 | `se_config.bin` | `CIXSECONFIG` header, otherwise zero | format known from `SeConfigUpdateDxe` | yes |
 | `sfh_fw.bin` | 17 KB Cortex-M image (vectors at `0x2007fff0`, mailbox) | none | no counterpart; small enough to clean-room |
