@@ -144,6 +144,7 @@
 /* DDR controller monitors and the CIX graphics composite node are absent */
 #define ACPI_DCT_ENABLE   0
 #define ACPI_CGFX_ENABLE  0
+#define ACPI_EDP0_ENABLE  0
 
 /* USB2 host 0 and 3 (ports 6 and 9) pin groups */
 #define ACPI_HUB0_EXT_CRS \
