@@ -85,7 +85,7 @@ recovered from the vendor images ([provenance](provenance/orangepi.md)):
 | Platform hooks | Plus: Merak's; OPI6: Merak's without the EC-driven hooks, as in the vendor image |
 | DSDT | CIX 2026Q3 source; board differences through `ACPI/LinuxAcpiConfig.h` and the guards added by `patches/2026Q3/edk2-platforms/0001-*` |
 | SSDT | the vendor table, extracted from the vendor image (`vendor/orangepi/<board>/Ssdt.aml`) |
-| BL1, BL2, EC, memory and PM configuration | the vendor image regions (`vendor/orangepi/<board>/`), verified by hash |
+| BL1, BL2, EC and memory configuration | the vendor image regions (`vendor/orangepi/<board>/`), verified by hash |
 | SMBIOS | Merak's, with Orange Pi names |
 
 ### Boot firmware and `pm_config` per board
@@ -95,8 +95,8 @@ recovered from the vendor images ([provenance](provenance/orangepi.md)):
 | Orion O6 | `radxa/edk2-non-osi` `4e99786e` | `fcddd093…` | built from `O6/pm_config` | v3.0 | 5500 (4800–6000 by variant) | yes |
 | Orion O6N | `radxa/edk2-non-osi` `4e99786e` | `fcddd093…` (same as O6) | built from `O6N/pm_config` | v3.0 | 5500 (4800–6000 by variant) | no |
 | MS-R1 | vendor image (`vendor/minisforum/ms-r1/`) | `7b1e83ad…` | built from `MGP1WSB/pm_config` | v3.1 | 5500 | no |
-| Orange Pi 6 | vendor image (`vendor/orangepi/opi6/`) | `ed15fa1e…` | vendor binary | v3.2 | 6000 (5500 for one variant and the default) | not used |
-| Orange Pi 6 Plus | vendor image (`vendor/orangepi/opi6plus/`) | `e8162901…` | vendor binary | v3.0 | 6400 (Micron) | yes |
+| Orange Pi 6 | vendor image (`vendor/orangepi/opi6/`) | `ed15fa1e…` | built from `OPI6/pm_config` | v3.2 | 6000 (5500 for one variant and the default) | not used |
+| Orange Pi 6 Plus | vendor image (`vendor/orangepi/opi6plus/`) | `e8162901…` | built from `OPI6Plus/pm_config` | v3.0 | 6400 (Micron) | yes |
 
 The format is `PM_CONFIG_VERSION_MAJOR/MINOR` in the board's
 `pm_export_config.h`, or the first four bytes of `csu_pm_config.bin`
