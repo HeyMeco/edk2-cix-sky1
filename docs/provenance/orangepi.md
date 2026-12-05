@@ -79,9 +79,9 @@ disables the SoC GMACs, so `PcdGmac0Enable` is `FALSE`.
 ## ACPI
 
 * **Static tables** (FACP, GTDT, IORT, …) are identical to CIX Merak's.
-* **SSDT**: the vendor SSDT is used as is (`vendor/orangepi/<board>/Ssdt.aml`,
-  SHA-256 Plus `624228d9…`, OPI6 `ecc47f6e…`), staged into the board package
-  by `fetch-blobs.py` and included through a binary INF.
+* **SSDT**: the vendor SSDT is decompiled from the vendor image table (original SHA-256 Plus
+  `624228d9…`, OPI6 `ecc47f6e…`; the binary is no longer stored) with
+  `iasl -d` into `Ssdt.asl`, which `iasl` compiles in the build.
 * **DSDT**: built from CIX 2026Q3 source. `ACPI/LinuxAcpiConfig.h` describes
   the board (USB-C PD/PHY modes, PCIe PERST and VCC regulators, HDA model)
   and sets the guards from `patches/2026Q3/edk2-platforms/0001-*`:

@@ -80,23 +80,6 @@
         "image": "opi6",
         "offset": "0x10000"
       }
-    },
-    {
-      "dest": "ACPI/AcpiPlatformTables/Ssdt.aml",
-      "size": 12356,
-      "sha256": "ecc47f6e952fb17219887d2d5467073da0196c2ad5ca798a22ca9c85e693501b",
-      "license": "Orange Pi firmware (no redistribution grant identified)",
-      "kind": "ssdt",
-      "source": {
-        "type": "local",
-        "path": "vendor/orangepi/opi6/Ssdt.aml"
-      },
-      "origin": {
-        "type": "vendor-acpi",
-        "image": "opi6",
-        "ffs": "C1BB2EAD-C76A-45DD-90B5-D40255170A9C",
-        "signature": "SSDT"
-      }
     }
   ]
 }
