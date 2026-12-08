@@ -583,3 +583,34 @@ index 32233ff0..89854e51 100644
  // For se_pm_crash driver
  Device (SEPM) {
    Name (_HID, "PRP0001")
+@@ -347,7 +347,14 @@ Device (DP02) {
+   })
+ 
+   //DP_PORT_INIT(\_SB.DPU2, "pipeline@0", "port@0", "endpoint@0", 1, 540000, 200, EMPTY_STR, \_SB.EDP0)
++#ifndef ACPI_EDP0_ENABLE
++#define ACPI_EDP0_ENABLE  1
++#endif
++#if ACPI_EDP0_ENABLE
+   DP_PORT_INIT(\_SB.DPU2, "pipeline@0", "port@0", "endpoint@0", \_SB.DPU2, "pipeline@1", "port@1", "endpoint@1", 1, 540000, 200, EMPTY_STR, \_SB.EDP0, 2)
++#else
++  DP_PORT_INIT(\_SB.DPU2, "pipeline@0", "port@0", "endpoint@0", \_SB.DPU2, "pipeline@1", "port@1", "endpoint@1", 1, 540000, 200, EMPTY_STR, EMPTY_STR, 2)
++#endif
+ 
+   Name (CLKT, Package() {
+     Package() {CLK_TREE_DPC2_VIDCLK0, "vid_clk0", \_SB.DP02},
+@@ -983,6 +990,7 @@ Device (DPBL) {
+   })
+ }
+ 
++#if ACPI_EDP0_ENABLE
+ Device (EDP0) {
+   Name (_HID, "CIXH5040")
+   Name (_UID, 0x00)
+@@ -1012,6 +1020,7 @@ Device (EDP0) {
+     Package() {\_SB.DPBL, \_SB.EDP0, 0},
+   })
+ }
++#endif
+ 
+ #ifndef ACPI_CGFX_ENABLE
+ #define ACPI_CGFX_ENABLE  1
