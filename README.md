@@ -71,7 +71,7 @@ hashes in [manifests/blobs](manifests/blobs):
 
 * Radxa BL1/BL2, Radxa and Minisforum TrustZone/se_config and EC firmware are
   downloaded at build time from the vendors' public git trees and releases.
-* The Orange Pi BL1/BL2, EC firmware, memory/PM configuration and board SSDT
+* The Orange Pi BL1/BL2, EC firmware, memory configuration and board SSDT
   are not published anywhere except inside Orange Pi's firmware images; the
   pieces needed for the build were extracted once and are stored in
   [vendor/orangepi](vendor/orangepi) (see [provenance](docs/provenance/orangepi.md)).

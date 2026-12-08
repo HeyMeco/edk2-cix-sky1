@@ -15,7 +15,7 @@ prove identical code, and nothing here has been built or boot-tested.
 | `bootloader1.img` #2 | CSU_PM firmware (Xtensa, Arm SCP-firmware based) | SCP-firmware framework only | only with large reverse engineering |
 | `bootloader1.img` #3 | TF-A BL2 | cixtech TF-A, with gaps | yes, if BL1 can be re-signed |
 | `bootloader2.img` | TF-A FIP: BL31 + OP-TEE BL32 (with StandaloneMM) | cixtech TF-A and OP-TEE, with gaps | yes |
-| `csu_pm_config.bin` | PM configuration | `pm_config` generator | yes, byte-identical for both Orange Pi boards |
+| `csu_pm_config.bin` | PM configuration | `pm_config` generator | yes: [OPI6/pm_config](../edk2-project/Platform/CIX/Sky1/OPI6/pm_config) and [OPI6Plus/pm_config](../edk2-project/Platform/CIX/Sky1/OPI6Plus/pm_config) build byte-identical Orange Pi files |
 | `memory_config.bin` | DRAM configuration | `mem_config` generator | Radxa/Minisforum: built; Orange Pi: not yet decoded |
 | `trustzone_config.bin` | TZC configuration | `trustzone_config` generator | yes |
 | `se_config.bin` | `CIXSECONFIG` header, otherwise zero | format known from `SeConfigUpdateDxe` | yes |
@@ -266,8 +266,10 @@ layout, but its bus and pad entries do not and were not decoded.
 
 ## PM configuration
 
-Both Orange Pi `csu_pm_config.bin` files regenerate byte-identically (CRC and
-timestamp included) with the CIX `pm_config` generator:
+Both Orange Pi `csu_pm_config.bin` files are built from source, byte-identical
+to the vendor files (CRC and timestamp included, with `SOURCE_DATE_EPOCH` set
+as below), from `OPI6Plus/pm_config` and `OPI6/pm_config`. They are no longer
+staged from `vendor/orangepi`. The CIX `pm_config` generator:
 
 | Board | Format | Generator | Changes |
 |---|---|---|---|
@@ -281,7 +283,7 @@ adds `psi7_mode` (3540, CIX Alcor).
 Orange Pi 6 contents: custom EDP scheme, `opp_max` all `OPP_NO_LIMIT`; power
 caps LIT 2.5 W, GM0/GM1 6.5 W, GB0/GB1 8 W, DSU 5.5 W, GPU 12 W, SoC 9 W;
 every rail on I2C0 address `0x45`; LIT and DSU fixed at 815 mV, the others
-MP2845 at 790 mV with 15–30 mV guard bands. Fan 1 and 2 are marked invalid
+MP2845 at 790 mV with 15–30 mV guard bands. Fan 1 and 2 (sensors 13/14, 2600/3600 rpm) are marked invalid
 but carry table data, so a source version has to write every field, not just
 the meaningful ones; OPP table, PVT, log, Vmin, SPT, 100 MHz OPP, GPIO and
 `op_mode` are unset.
@@ -295,7 +297,7 @@ sets an OPP table, Vmin, SPT, the 100 MHz OPP, GPIO functions or `op_mode`.
 |---|---|---|---|---|---|
 | PMIC/EDP | – | – | – | caps and rails (above) | – |
 | Board sensors | – | – | 2 on I2C3 `0x4d`, regs 0 and 1 | – | – |
-| Fans | – (EC) | CPU fan 720–3720 rpm and M.2 fan, 25 kHz | fan 0: 8-step table 1500–3200 rpm, perf up to 5500, quiet from 90 °C; fans 1/2 on sensors 13/14; 5 kHz | fan 0: 2900–5200 rpm, 25 kHz; fans 1/2 as MS-R1 but invalid | – (EC) |
+| Fans | – (EC) | CPU fan 720–3720 rpm and M.2 fan, 25 kHz | fan 0: 8-step table 1500–3200 rpm, perf up to 5500, quiet from 90 °C; fans 1/2 on sensors 13/14; 5 kHz | fan 0: 2900–5200 rpm; fans 1/2 on sensors 13/14, invalid; all 25 kHz | – (EC) |
 | NOC idle | 2 | – | 2 | 2 | 2 |
 | PM watchdog | 5 s | – | 5 s | 5 s | 5 s |
 | PM log | – | – | – | – | `0x2DBA0C1D`, 115200 |
@@ -311,3 +313,10 @@ against the matching header to decode, write `user_config.h` from the decoded
 structure, and generate with `TZ=UTC` and `SOURCE_DATE_EPOCH` set to the vendor
 timestamp plus the CIX epoch (2021-10-15 09:00, `CixEpoch()` uses `mktime`,
 so the time zone matters).
+
+Timestamps of the vendor files (CIX epoch offset): Orange Pi 6 Plus
+`126932517` (2025-10-23 13:01:57 UTC), Orange Pi 6 `158143929` (2026-10-19
+18:52:09 UTC). To get the vendor hashes, build with
+`SOURCE_DATE_EPOCH=1761220917 ./build.sh opi6plus` and
+`SOURCE_DATE_EPOCH=1792432329 ./build.sh opi6`; without it the commit time is
+used and only the timestamp and CRC differ.
