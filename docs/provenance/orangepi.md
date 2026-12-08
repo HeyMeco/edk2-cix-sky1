@@ -74,7 +74,8 @@ disables the SoC GMACs, so `PcdGmac0Enable` is `FALSE`.
 
 `PlatformDxe` strings show that the Plus keeps Merak's EC-driven hooks
 (device power rails through EC GPIOs), while the OPI6 removed every EC call;
-`OPI6/Library/PlatformEnvHookLib` drops those hooks.
+`OPI6/Library/PlatformEnvHookLib` drops those hooks. See [ec-protocol.md](../ec-protocol.md)
+for the I2C6 command framing and opcode table.
 
 ## ACPI
 
