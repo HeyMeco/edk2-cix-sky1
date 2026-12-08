@@ -1,3 +1,4 @@
 *.patch -text
 *.bin binary
 *.aml binary
+*.efi binary

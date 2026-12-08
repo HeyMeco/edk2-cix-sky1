@@ -157,6 +157,49 @@ DSC sets `PcdPcieRootPort0LaneNum` to x4 for the same reason (Radxa's value
 was x8), and the O6/O6N `PcdPcieRootPort*AspmSupport` defaults go from 3
 (L0sL1) to 2 (L1), so that they are within the default maximum (L1).
 
+## PCIe I/O window (patch 0009)
+
+No Sky1 root bridge has an I/O aperture (`PCI_HB0RBn_IO_BASE`/`IO_SIZE` are
+0), `PcdPciIoTranslation` is 0, and nothing routes port I/O to PCIe.
+Neol00/edk2-cix-unlocked V2.4 reported such a window as absent (`Base >
+Limit`, as for the memory windows), because the previous `0..0xFFFF` window
+let PciBus place a legacy I/O BAR at CPU physical address 0 with I/O decode
+enabled, which reads garbage or faults (seen with discrete GPU legacy BARs).
+
+Absent does not work with the CIX 2026Q3 `PciBusDxe`
+(`Platform/CIX/Sky1/Drivers/Pci/PciBusDxe`): every endpoint I/O BAR is
+submitted as a resource request, the allocation fails for a root bridge with
+no I/O window, and `PciHostBridgeResourceAllocator` then skips that entire
+root bridge (`IsRootBridgeResourceSatisfied()`). Every device behind it, for
+example an RTL8126 NIC and with it PXE, disappears from UEFI.
+
+Patch 0009 keeps the window valid but starts it at `0x1000`, above the
+legacy ISA/VGA port range: PciBus has a pool to allocate from, no I/O BAR
+can be assigned below that address, and the root bridge stays enumerated.
+The window is still not functional; it exists only so the resource
+allocator does not drop the bridge.
+
+## PXE boot and the Realtek PCIe UNDI
+
+Every board with `REALTEK_LAN_DRIVER_SUPPORT` (`OPI6Plus`, MS-R1, ...) gets
+`RealtekLanDxe` and the Realtek PCIe UNDI. The UNDI in the pinned 2026Q3
+tree predates the RTL8126, so that NIC is not driven. The project carries
+Realtek's current UEFI UNDI for AArch64, 2.081 (package
+`RtkUndiDxe.2.081.2026.09.11_09182026.zip`, SHA-256
+`5792be91…f5398`), in
+`edk2-project/Platform/CIX/Sky1/Drivers/Realtek/RtkUndiDxe.efi` with
+Realtek's binary licence next to it. Patch 0015 points the
+`REALTEK_LAN_DRIVER_SUPPORT` FFS file in `Sky1Common.fdf.inc` at that copy,
+so the pinned submodule keeps its own binary.
+
+PXE itself is gated in firmware: `RealtekLanDxe` only installs
+`PXE_DRIVER_INSTALL_PROTOCOL` when the `NetworkStack.Enable` setup variable
+is set, and that protocol is the depex of the Realtek UNDI
+(`RealtekLan.depex`). Enable *Network Stack* (and *IPv4 PXE*) in the
+platform setup menu; the build default comes from `PcdNetworkStackSupport`,
+which is FALSE on the CIX boards. `UefiPxeBcDxe` is already in the network
+stack with `PcdIPv4PXESupport`/`PcdIPv6PXESupport` set.
+
 ## Patch queue
 
 Patches are kept per CIX BSP release in `patches/<release>/<submodule>/`,

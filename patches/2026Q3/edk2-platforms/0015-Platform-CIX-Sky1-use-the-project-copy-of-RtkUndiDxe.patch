@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: edk2-cix <edk2-cix@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 11:09:10 +0800
+Subject: [PATCH] Platform/CIX/Sky1: use the project copy of RtkUndiDxe.efi
+
+The CIX tree ships a Realtek PCIe UNDI that predates the RTL8126, so the
+NIC is not driven and there is no PXE boot option on boards that use it.
+
+Point the FDF at the current Realtek UEFI UNDI (2.081), kept in
+edk2-project with the rest of the project's binaries, so the pinned
+edk2-platforms submodule stays unmodified.
+---
+ Platform/CIX/Sky1/Sky1Common.fdf.inc | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/Platform/CIX/Sky1/Sky1Common.fdf.inc b/Platform/CIX/Sky1/Sky1Common.fdf.inc
+index c3fe7cb9..0d4f80c8 100644
+--- a/Platform/CIX/Sky1/Sky1Common.fdf.inc
++++ b/Platform/CIX/Sky1/Sky1Common.fdf.inc
+@@ -231,7 +231,9 @@
+  INF Platform/CIX/Sky1/Drivers/RealtekLan/RealtekLanDxe.inf
+  FILE DRIVER = 785277C5-20B9-4940-8D9F-341AEAAB4DEF
+  {
+-   SECTION PE32 = Platform/CIX/Sky1/Drivers/RealtekLan/RtkUndiDxe.efi
++   # Current Realtek UEFI UNDI (RTL8126 support), carried by edk2-project;
++   # the copy in the pinned edk2-platforms predates the RTL8126.
++   SECTION PE32 = edk2-project/Platform/CIX/Sky1/Drivers/Realtek/RtkUndiDxe.efi
+    SECTION UI = "Realtek"
+    SECTION DXE_DEPEX = Platform/CIX/Sky1/Drivers/RealtekLan/RealtekLan.depex
+  }
