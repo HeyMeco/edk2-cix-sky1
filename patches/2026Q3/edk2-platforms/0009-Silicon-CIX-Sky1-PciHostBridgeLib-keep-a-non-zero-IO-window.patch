@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: edk2-cix <edk2-cix@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 11:06:48 +0800
+Subject: [PATCH] Silicon/CIX/Sky1: PciHostBridgeLib: keep a non-zero I/O
+ window
+
+Root bridges without an I/O aperture advertised a valid 0..0xFFFF I/O window,
+so a device's legacy I/O BAR could be placed at CPU physical address 0 with
+I/O decode enabled (garbage or fault on discrete-GPU legacy BARs).
+
+Reporting the window as absent (Base > Limit, as for the memory windows)
+does not work: PciBus submits every endpoint I/O BAR as a resource request,
+allocation for a root bridge without I/O space then fails, and PciBus skips
+that whole root bridge - hiding all of its devices, for example an RTL8126
+NIC and with it PXE.
+
+Keep the window valid but start it above the legacy ISA/VGA port range, so
+no I/O BAR can be assigned below 0x1000 while resource allocation still
+succeeds and the endpoints stay visible.
+
+Based on Neol00/edk2-cix-unlocked V2.4.
+---
+ .../Library/PciHostBridgeLib/PciHostBridgeLib.c     | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/Silicon/CIX/Sky1/Library/PciHostBridgeLib/PciHostBridgeLib.c b/Silicon/CIX/Sky1/Library/PciHostBridgeLib/PciHostBridgeLib.c
+index 4ddf7586..ce544477 100644
+--- a/Silicon/CIX/Sky1/Library/PciHostBridgeLib/PciHostBridgeLib.c
++++ b/Silicon/CIX/Sky1/Library/PciHostBridgeLib/PciHostBridgeLib.c
+@@ -119,7 +119,18 @@ ConstructRootBridge (
+     Bridge->Io.Base  = Appeture->IoBase;
+     Bridge->Io.Limit = Appeture->IoBase + Appeture->IoSize - 1;
+   } else {
+-    Bridge->Io.Base  = 0;
++    //
++    // No I/O aperture: nothing routes port I/O to PCIe and PcdPciIoTranslation
++    // is 0, so this window is only a placeholder for PciBus resource
++    // allocation.  It cannot be reported absent (Base > Limit): every
++    // endpoint I/O BAR is submitted as a resource request, allocation for a
++    // bridge without an I/O window then fails, and PciBus skips that whole
++    // root bridge - hiding all of its devices (an RTL8126 NIC, and with it
++    // PXE).  It must not start at 0 either: a legacy I/O BAR would be placed
++    // at CPU physical address 0 with I/O decode enabled, which reads garbage
++    // or faults.  Start above the legacy ISA/VGA port range instead.
++    //
++    Bridge->Io.Base  = 0x1000;
+     Bridge->Io.Limit = 0xFFFF;
+   }
+ 

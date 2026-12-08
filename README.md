@@ -39,7 +39,9 @@ on top of the CIX 2026Q3 BSP and booting operating systems through **ACPI**.
   * SCMI shared memory `reg-io-width` (SCMI/DVFS/GPU on Linux ≥ 6.13)
   * PCIe x4 `bus-range` matching `_CRS`
   * SMMU HTTU (hardware access/dirty) advertised in IORT
-  * root bridges without I/O space no longer advertise a fake I/O window
+  * root bridges without an I/O aperture keep a placeholder I/O window above
+    the legacy ISA range, so no I/O BAR lands at CPU physical address 0 while
+    endpoints that expose one (Realtek NICs) still enumerate
   * Linux efi-pstore crash dumps swept before they fill the variable store
   * **PCIe 64-bit window** setup option (Auto / 16 / 32 / 64 / 128 GB) for
     Port0 (the x8 slot on the O6 and MS-R1), so GPUs with 16 GB or 24 GB of
@@ -48,6 +50,11 @@ on top of the CIX 2026Q3 BSP and booting operating systems through **ACPI**.
     (ASPM Max Support: Disable / L0s / L1 / L0sL1)
   * Port0 shown as x4 (no X8 width option) on the O6N and the Orange Pi
     boards, where the x8 root port drives an x4 M.2 slot
+* **PXE boot over Realtek PCIe LAN**: `edk2-project/Platform/CIX/Sky1/Drivers/Realtek/RtkUndiDxe.efi`
+  is Realtek's current UEFI UNDI (2.081, RTL8126 support); patch 0015 embeds it
+  instead of the older copy in the pinned CIX tree, so the NIC is driven and
+  PXE boot options appear. Patch 0009 keeps the root bridge enumerable when a
+  device exposes an I/O BAR (see [architecture](docs/architecture.md#pcie-io-window-patch-0009)).
 * **MS-R1 Secure Boot and TPM** (tested with Windows 11; Linux untested):
   Microsoft's PK/KEK/db as the Secure Boot defaults
   ([SecureBootKeys](edk2-project/Platform/CIX/Sky1/SecureBootKeys)), and TPM
