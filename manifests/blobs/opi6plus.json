@@ -34,22 +34,6 @@
       }
     },
     {
-      "dest": "Firmwares/memory_config.bin",
-      "size": 960,
-      "sha256": "a0d90e12ffb50fa11d9581926c9b63b85c352686c280ec5813cb709fb41d4733",
-      "license": "Orange Pi firmware (no redistribution grant identified)",
-      "kind": "mem_config",
-      "source": {
-        "type": "local",
-        "path": "vendor/orangepi/opi6plus/memory_config.bin"
-      },
-      "origin": {
-        "type": "vendor-image",
-        "image": "opi6plus",
-        "offset": "0x3f8000"
-      }
-    },
-    {
       "dest": "Firmwares/csu_pm_config.bin",
       "size": 4096,
       "sha256": "11153653ace3697d890dcf43df66dc00e1ed3c02155e1cb415c5f33f7b6805fb",
