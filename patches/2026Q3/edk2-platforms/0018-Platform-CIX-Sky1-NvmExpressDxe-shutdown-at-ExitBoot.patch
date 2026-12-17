@@ -1,0 +1,355 @@
+--- a/Platform/CIX/Sky1/Drivers/NvmExpressDxe/NvmExpressHci.c
++++ b/Platform/CIX/Sky1/Drivers/NvmExpressDxe/NvmExpressHci.c
+@@ -18,6 +18,12 @@
+ //
+ UINTN  mNvmeControllerNumber = 0;
+ 
++#define NVME_MAX_SHUTDOWN_CONTROLLERS  64
++
++STATIC EFI_EVENT                     mNvmeExitBootServicesEvent = NULL;
++STATIC NVME_CONTROLLER_PRIVATE_DATA  *mNvmeShutdownControllers[NVME_MAX_SHUTDOWN_CONTROLLERS];
++STATIC UINTN                         mNvmeShutdownControllerCount = 0;
++
+ /**
+   Read Nvm Express controller capability register.
+ 
+@@ -932,132 +938,177 @@
+ }
+ 
+ /**
+- This routine is called to properly shutdown the Nvm Express controller per NVMe spec.
++  Shut down all NVMe controllers managed by this driver.
++
++  This routine uses the controller list captured while Boot Services are active,
++  so it performs no pool allocations and no handle/protocol-information queries.
++**/
++STATIC
++VOID
++NvmeShutdownControllers (
++  VOID
++  )
++{
++  EFI_STATUS                    Status;
++  NVME_CC                       Cc;
++  NVME_CSTS                     Csts;
++  UINTN                         Index;
++  UINTN                         ControllerIndex;
++  NVME_CONTROLLER_PRIVATE_DATA  *Private;
++
++  for (ControllerIndex = 0; ControllerIndex < mNvmeShutdownControllerCount; ControllerIndex++) {
++    Private = mNvmeShutdownControllers[ControllerIndex];
++    if (Private == NULL) {
++      continue;
++    }
++
++    //
++    // Read Controller Configuration Register.
++    //
++    Status = ReadNvmeControllerConfiguration (Private, &Cc);
++    if (EFI_ERROR (Status) || (Cc.En == 0)) {
++      continue;
++    }
++
++    Status = ReadNvmeControllerStatus (Private, &Csts);
++    if (EFI_ERROR (Status) || (Csts.Shst == NVME_CSTS_SHST_SHUTDOWN_COMPLETED)) {
++      continue;
++    }
++
++    //
++    // The host should set the Shutdown Notification (CC.SHN) field to 01b
++    // to indicate a normal shutdown operation.
++    //
++    Cc.Shn = NVME_CC_SHN_NORMAL_SHUTDOWN;
++    Status = WriteNvmeControllerConfiguration (Private, &Cc);
++    if (EFI_ERROR (Status)) {
++      continue;
++    }
++
++    //
++    // The controller indicates when shutdown processing is completed by updating the
++    // Shutdown Status (CSTS.SHST) field to 10b.
++    // Wait up to 45 seconds (break down to 4500 x 10ms) for the shutdown to complete.
++    //
++    for (Index = 0; Index < NVME_SHUTDOWN_PROCESS_TIMEOUT * 100; Index++) {
++      Status = ReadNvmeControllerStatus (Private, &Csts);
++      if (!EFI_ERROR (Status) && (Csts.Shst == NVME_CSTS_SHST_SHUTDOWN_COMPLETED)) {
++        DEBUG ((DEBUG_INFO, "NvmeShutdownController: shutdown processing is completed after %dms.\n", Index * 10));
++        break;
++      }
++
++      //
++      // Stall for 10ms
++      //
++      gBS->Stall (10 * 1000);
++    }
++
++    if (Index == NVME_SHUTDOWN_PROCESS_TIMEOUT * 100) {
++      DEBUG ((DEBUG_ERROR, "NvmeShutdownController: shutdown processing is timed out\n"));
++    }
++  }
++}
++
++/**
++  ExitBootServices notification callback for NVMe shutdown.
++
++  @param[in]  Event    The event that was signaled.
++  @param[in]  Context  The event context, unused.
++**/
++VOID
++EFIAPI
++NvmeShutdownOnExitBootServices (
++  IN EFI_EVENT  Event,
++  IN VOID       *Context
++  )
++{
++  NvmeShutdownControllers ();
++}
++
++/**
++  ResetNotification callback for NVMe shutdown.
+ 
+   @param[in]  ResetType         The type of reset to perform.
+   @param[in]  ResetStatus       The status code for the reset.
+   @param[in]  DataSize          The size, in bytes, of ResetData.
+-  @param[in]  ResetData         For a ResetType of EfiResetCold, EfiResetWarm, or
+-                                EfiResetShutdown the data buffer starts with a Null-terminated
+-                                string, optionally followed by additional binary data.
+-                                The string is a description that the caller may use to further
+-                                indicate the reason for the system reset.
+-                                For a ResetType of EfiResetPlatformSpecific the data buffer
+-                                also starts with a Null-terminated string that is followed
+-                                by an EFI_GUID that describes the specific type of reset to perform.
++  @param[in]  ResetData         The reset data buffer.
+ **/
+ VOID
+ EFIAPI
+-NvmeShutdownAllControllers (
++NvmeShutdownOnReset (
+   IN EFI_RESET_TYPE  ResetType,
+   IN EFI_STATUS      ResetStatus,
+   IN UINTN           DataSize,
+   IN VOID            *ResetData OPTIONAL
+   )
+ {
+-  EFI_STATUS                           Status;
+-  EFI_HANDLE                           *Handles;
+-  UINTN                                HandleCount;
+-  UINTN                                HandleIndex;
+-  EFI_OPEN_PROTOCOL_INFORMATION_ENTRY  *OpenInfos;
+-  UINTN                                OpenInfoCount;
+-  UINTN                                OpenInfoIndex;
+-  EFI_NVM_EXPRESS_PASS_THRU_PROTOCOL   *NvmePassThru;
+-  NVME_CC                              Cc;
+-  NVME_CSTS                            Csts;
+-  UINTN                                Index;
+-  NVME_CONTROLLER_PRIVATE_DATA         *Private;
+-
+-  Status = gBS->LocateHandleBuffer (
+-                  ByProtocol,
+-                  &gEfiPciIoProtocolGuid,
+-                  NULL,
+-                  &HandleCount,
+-                  &Handles
+-                  );
++  NvmeShutdownControllers ();
++}
++
++/**
++  Refresh the cached list of NVMe controllers managed by this driver.
++
++  This runs only while Boot Services are active, during controller start/stop.
++**/
++STATIC
++VOID
++NvmeRefreshShutdownControllerList (
++  VOID
++  )
++{
++  EFI_STATUS                          Status;
++  EFI_HANDLE                          *Handles;
++  UINTN                               HandleCount;
++  UINTN                               HandleIndex;
++  EFI_NVM_EXPRESS_PASS_THRU_PROTOCOL  *NvmePassThru;
++  NVME_CONTROLLER_PRIVATE_DATA        *Private;
++
++  mNvmeShutdownControllerCount = 0;
++
++  Handles = NULL;
++  Status  = gBS->LocateHandleBuffer (
++                   ByProtocol,
++                   &gEfiNvmExpressPassThruProtocolGuid,
++                   NULL,
++                   &HandleCount,
++                   &Handles
++                   );
+   if (EFI_ERROR (Status)) {
+-    HandleCount = 0;
++    return;
+   }
+ 
+   for (HandleIndex = 0; HandleIndex < HandleCount; HandleIndex++) {
+-    Status = gBS->OpenProtocolInformation (
++    Status = gBS->OpenProtocol (
+                     Handles[HandleIndex],
+-                    &gEfiPciIoProtocolGuid,
+-                    &OpenInfos,
+-                    &OpenInfoCount
++                    &gEfiNvmExpressPassThruProtocolGuid,
++                    (VOID **)&NvmePassThru,
++                    NULL,
++                    NULL,
++                    EFI_OPEN_PROTOCOL_GET_PROTOCOL
+                     );
+     if (EFI_ERROR (Status)) {
+       continue;
+     }
+ 
+-    for (OpenInfoIndex = 0; OpenInfoIndex < OpenInfoCount; OpenInfoIndex++) {
+-      //
+-      // Find all the NVME controller managed by this driver.
+-      // gImageHandle equals to DriverBinding handle for this driver.
+-      //
+-      if (((OpenInfos[OpenInfoIndex].Attributes & EFI_OPEN_PROTOCOL_BY_DRIVER) != 0) &&
+-          (OpenInfos[OpenInfoIndex].AgentHandle == gImageHandle))
+-      {
+-        Status = gBS->OpenProtocol (
+-                        OpenInfos[OpenInfoIndex].ControllerHandle,
+-                        &gEfiNvmExpressPassThruProtocolGuid,
+-                        (VOID **)&NvmePassThru,
+-                        NULL,
+-                        NULL,
+-                        EFI_OPEN_PROTOCOL_GET_PROTOCOL
+-                        );
+-        if (EFI_ERROR (Status)) {
+-          continue;
+-        }
+-
+-        Private = NVME_CONTROLLER_PRIVATE_DATA_FROM_PASS_THRU (NvmePassThru);
+-
+-        //
+-        // Read Controller Configuration Register.
+-        //
+-        Status = ReadNvmeControllerConfiguration (Private, &Cc);
+-        if (EFI_ERROR (Status)) {
+-          continue;
+-        }
+-
+-        //
+-        // The host should set the Shutdown Notification (CC.SHN) field to 01b
+-        // to indicate a normal shutdown operation.
+-        //
+-        Cc.Shn = NVME_CC_SHN_NORMAL_SHUTDOWN;
+-        Status = WriteNvmeControllerConfiguration (Private, &Cc);
+-        if (EFI_ERROR (Status)) {
+-          continue;
+-        }
+-
+-        //
+-        // The controller indicates when shutdown processing is completed by updating the
+-        // Shutdown Status (CSTS.SHST) field to 10b.
+-        // Wait up to 45 seconds (break down to 4500 x 10ms) for the shutdown to complete.
+-        //
+-        for (Index = 0; Index < NVME_SHUTDOWN_PROCESS_TIMEOUT * 100; Index++) {
+-          Status = ReadNvmeControllerStatus (Private, &Csts);
+-          if (!EFI_ERROR (Status) && (Csts.Shst == NVME_CSTS_SHST_SHUTDOWN_COMPLETED)) {
+-            DEBUG ((DEBUG_INFO, "NvmeShutdownController: shutdown processing is completed after %dms.\n", Index * 10));
+-            break;
+-          }
+-
+-          //
+-          // Stall for 10ms
+-          //
+-          gBS->Stall (10 * 1000);
+-        }
+-
+-        if (Index == NVME_SHUTDOWN_PROCESS_TIMEOUT * 100) {
+-          DEBUG ((DEBUG_ERROR, "NvmeShutdownController: shutdown processing is timed out\n"));
+-        }
+-      }
++    Private = NVME_CONTROLLER_PRIVATE_DATA_FROM_PASS_THRU (NvmePassThru);
++    if (Private->ImageHandle != gImageHandle) {
++      continue;
++    }
++
++    if (mNvmeShutdownControllerCount >= NVME_MAX_SHUTDOWN_CONTROLLERS) {
++      DEBUG ((DEBUG_WARN, "NVME: too many controllers, shutdown list truncated\n"));
++      break;
+     }
++
++    mNvmeShutdownControllers[mNvmeShutdownControllerCount++] = Private;
+   }
++
++  gBS->FreePool (Handles);
+ }
+ 
+ /**
+-  Register the shutdown notification through the ResetNotification protocol.
++  Register the shutdown notification through the ResetNotification protocol and
++  the ExitBootServices event.
+ 
+   Register the shutdown notification when mNvmeControllerNumber increased from 0 to 1.
+ **/
+@@ -1070,19 +1121,34 @@
+   EFI_RESET_NOTIFICATION_PROTOCOL  *ResetNotify;
+ 
+   mNvmeControllerNumber++;
++  NvmeRefreshShutdownControllerList ();
++
+   if (mNvmeControllerNumber == 1) {
+     Status = gBS->LocateProtocol (&gEfiResetNotificationProtocolGuid, NULL, (VOID **)&ResetNotify);
+     if (!EFI_ERROR (Status)) {
+-      Status = ResetNotify->RegisterResetNotify (ResetNotify, NvmeShutdownAllControllers);
++      Status = ResetNotify->RegisterResetNotify (ResetNotify, NvmeShutdownOnReset);
+       ASSERT_EFI_ERROR (Status);
+     } else {
+       DEBUG ((DEBUG_WARN, "NVME: ResetNotification absent! Shutdown notification cannot be performed!\n"));
+     }
++
++    Status = gBS->CreateEvent (
++                    EVT_SIGNAL_EXIT_BOOT_SERVICES,
++                    TPL_CALLBACK,
++                    NvmeShutdownOnExitBootServices,
++                    NULL,
++                    &mNvmeExitBootServicesEvent
++                    );
++    if (EFI_ERROR (Status)) {
++      mNvmeExitBootServicesEvent = NULL;
++      DEBUG ((DEBUG_WARN, "NVME: failed to register ExitBootServices shutdown event (%r)\n", Status));
++    }
+   }
+ }
+ 
+ /**
+-  Unregister the shutdown notification through the ResetNotification protocol.
++  Unregister the shutdown notification through the ResetNotification protocol and
++  the ExitBootServices event.
+ 
+   Unregister the shutdown notification when mNvmeControllerNumber decreased from 1 to 0.
+ **/
+@@ -1094,12 +1160,24 @@
+   EFI_STATUS                       Status;
+   EFI_RESET_NOTIFICATION_PROTOCOL  *ResetNotify;
+ 
+-  mNvmeControllerNumber--;
++  if (mNvmeControllerNumber != 0) {
++    mNvmeControllerNumber--;
++  }
++
++  NvmeRefreshShutdownControllerList ();
++
+   if (mNvmeControllerNumber == 0) {
+     Status = gBS->LocateProtocol (&gEfiResetNotificationProtocolGuid, NULL, (VOID **)&ResetNotify);
+     if (!EFI_ERROR (Status)) {
+-      Status = ResetNotify->UnregisterResetNotify (ResetNotify, NvmeShutdownAllControllers);
++      Status = ResetNotify->UnregisterResetNotify (ResetNotify, NvmeShutdownOnReset);
+       ASSERT_EFI_ERROR (Status);
+     }
++
++    if (mNvmeExitBootServicesEvent != NULL) {
++      gBS->CloseEvent (mNvmeExitBootServicesEvent);
++      mNvmeExitBootServicesEvent = NULL;
++    }
++
++    mNvmeShutdownControllerCount = 0;
+   }
+ }
