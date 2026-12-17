@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Aristidis Zuguridis <ariszou@gmail.com>
+Date: Mon, 14 Dec 2026 14:47:04 +0200
+Subject: [PATCH] Platform/CIX/Sky1: AcpiSocTables: set GPU _CCA to 0
+
+Sky1's Mali-G720 GPU (CIXH5000) does not hardware-snoop CPU caches; declare _CCA = 0 in DSDT instead of relying on OS quirks.
+---
+ Platform/CIX/Sky1/Drivers/AcpiSocTables/Dsdt-GPU.asl | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Platform/CIX/Sky1/Drivers/AcpiSocTables/Dsdt-GPU.asl b/Platform/CIX/Sky1/Drivers/AcpiSocTables/Dsdt-GPU.asl
+index f269aa31..b026017a 100644
+--- a/Platform/CIX/Sky1/Drivers/AcpiSocTables/Dsdt-GPU.asl
++++ b/Platform/CIX/Sky1/Drivers/AcpiSocTables/Dsdt-GPU.asl
+@@ -70,7 +70,7 @@ Device (GPU) {
+   Name (_HID, "CIXH5000")
+   Name (_UID, 0x0)
+   Name (_STA, 0xF)
+-  Name (_CCA, 1)
++  Name (_CCA, 0)
+   Name (_CRS, ResourceTemplate () {
+     Memory32Fixed (ReadWrite, GPU_RCSU_CONTROLLER_BASE, GPU_RCSU_CONTROLLER_SIZE)
+     Memory32Fixed (ReadWrite, GPU_CONTROLLER_BASE, GPU_CONTROLLER_SIZE)
