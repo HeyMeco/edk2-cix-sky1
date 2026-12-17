@@ -1,0 +1,116 @@
+From: Aristidis Zuguridis <ariszou@gmail.com>
+Date: Sat, 5 Dec 2026 15:40:00 +0200
+Subject: [PATCH] Platform/CIX/Sky1/AcpiPpttLibCIX: drop zero-sized Hayes L2 and
+ invalid container IDs
+
+Cortex-A520 (Hayes) cores have no private L2 cache and share the 12 MiB
+socket L3 directly, so emitting a zero-sized L2 cache node causes Linux
+to expose a broken L2 cache sysfs entry with no size attribute. Also
+clear ACPI_PROCESSOR_ID_VALID on non-leaf Socket and Cluster nodes since
+no ACPI0010 processor container devices are declared in DSDT.
+
+Signed-off-by: Aristidis Zuguridis <ariszou@gmail.com>
+---
+diff --git a/Platform/CIX/Sky1/Library/Acpi/CIX/AcpiPpttLibCIX/PpttGenerator.c b/Platform/CIX/Sky1/Library/Acpi/CIX/AcpiPpttLibCIX/PpttGenerator.c
+index 67b64aa1..5c841e8d 100644
+--- a/Platform/CIX/Sky1/Library/Acpi/CIX/AcpiPpttLibCIX/PpttGenerator.c
++++ b/Platform/CIX/Sky1/Library/Acpi/CIX/AcpiPpttLibCIX/PpttGenerator.c
+@@ -143,7 +143,7 @@ BuildPpttTable (
+   UINT32                ClusterIndex, CoreIndex;
+   UINT32                SocketOffset, ClusterOffset;
+   UINT32                SocketValidCoreCount, ClusterValidCoreCount;
+-  UINT32                SocketL3Offset, HunterL2Offset, HunterL1DOffset, HunterL1IOffset, HayesL1DOffset, HayesL1IOffset, HayesL2Offset;
++  UINT32                SocketL3Offset, HunterL2Offset, HunterL1DOffset, HunterL1IOffset, HayesL1DOffset, HayesL1IOffset;
+   UINT8                 *New;
+   CIX_CLUSTER_TOPO      *ClusterTopo;
+   CIX_CPU_CORE          *CpuCore;
+@@ -153,7 +153,6 @@ BuildPpttTable (
+   EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE  HunterL2Cache  = CIX_SKY1_HUNTER_ACPI_PPTT_L2_CACHE_STRUCT;
+   EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE  HayesL1DCache  = CIX_SKY1_HAYES_ACPI_PPTT_L1_D_CACHE_STRUCT;
+   EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE  HayesL1ICache  = CIX_SKY1_HAYES_ACPI_PPTT_L1_I_CACHE_STRUCT;
+-  EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE  HayesL2Cache  = CIX_SKY1_HAYES_ACPI_PPTT_L2_CACHE_STRUCT;
+   EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE  SocketL3Cache  = CIX_SKY1_ACPI_PPTT_L3_CACHE_STRUCT;
+ 
+   EFI_ACPI_6_3_PROCESSOR_PROPERTIES_TOPOLOGY_TABLE_HEADER  *Pptt;
+@@ -282,23 +281,19 @@ BuildPpttTable (
+   New += sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE);
+   HunterL1IOffset = HunterL1DOffset + sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE);
+ 
+-  CopyMem (New, &HayesL2Cache, sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE));
+-  New += sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE);
+-  HayesL2Offset = HunterL1IOffset + sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE);
+-
+-  HayesL1DCache.NextLevelOfCache = HayesL2Offset;
++  HayesL1DCache.NextLevelOfCache = 0;
+   CopyMem (New, &HayesL1DCache, sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE));
+   New += sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE);
+-  HayesL1DOffset = HayesL2Offset + sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE);
++  HayesL1DOffset = HunterL1IOffset + sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE);
+ 
+-  HayesL1ICache.NextLevelOfCache = HayesL2Offset;
++  HayesL1ICache.NextLevelOfCache = 0;
+   CopyMem (New, &HayesL1ICache, sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE));
+   New += sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE);
+   HayesL1IOffset = HayesL1DOffset + sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE);
+ 
+   EFI_ACPI_6_3_PPTT_STRUCTURE_PROCESSOR_FLAGS  SocketFlags = {
+     EFI_ACPI_6_3_PPTT_PACKAGE_PHYSICAL,
+-    EFI_ACPI_6_3_PPTT_PROCESSOR_ID_VALID,
++    EFI_ACPI_6_3_PPTT_PROCESSOR_ID_INVALID,
+     EFI_ACPI_6_3_PPTT_PROCESSOR_IS_NOT_THREAD,
+     EFI_ACPI_6_3_PPTT_NODE_IS_NOT_LEAF,
+     EFI_ACPI_6_3_PPTT_IMPLEMENTATION_NOT_IDENTICAL
+@@ -306,7 +301,7 @@ BuildPpttTable (
+ 
+   EFI_ACPI_6_3_PPTT_STRUCTURE_PROCESSOR_FLAGS  ClusterFlags = {
+     EFI_ACPI_6_3_PPTT_PACKAGE_NOT_PHYSICAL,
+-    EFI_ACPI_6_3_PPTT_PROCESSOR_ID_VALID,
++    EFI_ACPI_6_3_PPTT_PROCESSOR_ID_INVALID,
+     EFI_ACPI_6_3_PPTT_PROCESSOR_IS_NOT_THREAD,
+     EFI_ACPI_6_3_PPTT_NODE_IS_NOT_LEAF,
+     EFI_ACPI_6_3_PPTT_IMPLEMENTATION_IDENTICAL
+diff --git a/Platform/CIX/Sky1/Library/Acpi/CIX/AcpiPpttLibCIX/PpttGenerator.h b/Platform/CIX/Sky1/Library/Acpi/CIX/AcpiPpttLibCIX/PpttGenerator.h
+index d3c5d27a..ade34e5a 100644
+--- a/Platform/CIX/Sky1/Library/Acpi/CIX/AcpiPpttLibCIX/PpttGenerator.h
++++ b/Platform/CIX/Sky1/Library/Acpi/CIX/AcpiPpttLibCIX/PpttGenerator.h
+@@ -32,7 +32,7 @@
+ 
+ #pragma pack()
+ 
+-#define CACHE_NODE_NUMBER 7
++#define CACHE_NODE_NUMBER 6
+ 
+ #define CIX_SKY1_HUNTER_ACPI_PPTT_L1_D_CACHE_STRUCT  {                         \
+     EFI_ACPI_6_3_PPTT_TYPE_CACHE,                                              \
+@@ -159,31 +159,6 @@
+     64                         /* LineSize */                                  \
+   }
+ 
+-#define CIX_SKY1_HAYES_ACPI_PPTT_L2_CACHE_STRUCT  {                           \
+-    EFI_ACPI_6_3_PPTT_TYPE_CACHE,                                              \
+-    sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE),                                \
+-    { EFI_ACPI_RESERVED_BYTE, EFI_ACPI_RESERVED_BYTE },                        \
+-    {                                                                          \
+-      1,                     /* SizePropertyValid */                           \
+-      1,                     /* NumberOfSetsValid */                           \
+-      1,                     /* AssociativityValid */                          \
+-      1,                     /* AllocationTypeValid */                         \
+-      1,                     /* CacheTypeValid */                              \
+-      1,                     /* WritePolicyValid */                            \
+-      1,                     /* LineSizeValid */                               \
+-    },                                                                         \
+-    0,                         /* NextLevelOfCache */                          \
+-    0,                         /* Size */                                      \
+-    0,                         /* NumberOfSets */                              \
+-    0,                         /* Associativity */                             \
+-    {                                                                          \
+-      EFI_ACPI_6_3_CACHE_ATTRIBUTES_ALLOCATION_READ_WRITE,                     \
+-      EFI_ACPI_6_3_CACHE_ATTRIBUTES_CACHE_TYPE_UNIFIED,                        \
+-      EFI_ACPI_6_3_CACHE_ATTRIBUTES_WRITE_POLICY_WRITE_BACK,                   \
+-    },                                                                         \
+-    64                       /* LineSize */                                    \
+-  }
+-
+ #define CIX_SKY1_ACPI_PPTT_L3_CACHE_STRUCT  {                                  \
+     EFI_ACPI_6_3_PPTT_TYPE_CACHE,                                              \
+     sizeof (EFI_ACPI_6_3_PPTT_STRUCTURE_CACHE),                                \

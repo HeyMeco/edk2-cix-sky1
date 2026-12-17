@@ -17,7 +17,7 @@ from their LinuxAcpiConfig.h without carrying a copy of the DSDT:
 Every guard defaults to the existing behaviour, so boards that do not
 define them build the same DSDT as before.
 ---
- .../Sky1/Drivers/AcpiSocTables/Dsdt-Dpu.asl   | 24 +++++++
+ .../Sky1/Drivers/AcpiSocTables/Dsdt-Dpu.asl   | 33 ++++++++++
  .../Drivers/AcpiSocTables/Dsdt-Fch-Uart.asl   | 23 +++++++
  .../Sky1/Drivers/AcpiSocTables/Dsdt-Gmac.asl  |  6 +-
  .../Sky1/Drivers/AcpiSocTables/Dsdt-I2c.asl   | 65 +++++++++++++++++++
@@ -25,10 +25,10 @@ define them build the same DSDT as before.
  .../Sky1/Drivers/AcpiSocTables/Dsdt-SUSB.asl  | 12 ++++
  .../Sky1/Drivers/AcpiSocTables/Dsdt-Spi.asl   | 14 +++-
  .../Sky1/Drivers/AcpiSocTables/Dsdt-dst.asl   |  5 ++
- 8 files changed, 204 insertions(+), 5 deletions(-)
+ 8 files changed, 213 insertions(+), 5 deletions(-)
 
 diff --git a/Platform/CIX/Sky1/Drivers/AcpiSocTables/Dsdt-Dpu.asl b/Platform/CIX/Sky1/Drivers/AcpiSocTables/Dsdt-Dpu.asl
-index 7dc54004..bc5413ee 100644
+index 7dc54004..e388042f 100644
 --- a/Platform/CIX/Sky1/Drivers/AcpiSocTables/Dsdt-Dpu.asl
 +++ b/Platform/CIX/Sky1/Drivers/AcpiSocTables/Dsdt-Dpu.asl
 @@ -36,6 +36,17 @@
@@ -57,7 +57,22 @@ index 7dc54004..bc5413ee 100644
              /*    Package () { "support_d3_cmd", D3Cmd }, */ \
              },\
              ToUUID("dbb8e3e6-5886-4ba6-8795-1319f52a966b"),\
-@@ -402,10 +414,17 @@ Device (DP04) {
+@@ -335,7 +347,14 @@ Device (DP02) {
+   })
+ 
+   //DP_PORT_INIT(\_SB.DPU2, "pipeline@0", "port@0", "endpoint@0", 1, 540000, 200, EMPTY_STR, \_SB.EDP0)
++#ifndef ACPI_EDP0_ENABLE
++#define ACPI_EDP0_ENABLE  1
++#endif
++#if ACPI_EDP0_ENABLE
+   DP_PORT_INIT(\_SB.DPU2, "pipeline@0", "port@0", "endpoint@0", \_SB.DPU2, "pipeline@1", "port@1", "endpoint@1", 1, 540000, 200, EMPTY_STR, \_SB.EDP0, 2)
++#else
++  DP_PORT_INIT(\_SB.DPU2, "pipeline@0", "port@0", "endpoint@0", \_SB.DPU2, "pipeline@1", "port@1", "endpoint@1", 1, 540000, 200, EMPTY_STR, EMPTY_STR, 2)
++#endif
+ 
+   Name (CLKT, Package() {
+     Package() {CLK_TREE_DPC2_VIDCLK0, "vid_clk0", \_SB.DP02},
+@@ -402,10 +421,17 @@ Device (DP04) {
      Memory32Fixed (ReadWrite, DP4_DP_PHY_CONTROLLER_BASE, DP4_PHY_CONTROLLER_SIZE, DPHY)
      Memory32Fixed (ReadWrite, DP4_DP_RCSU_CONTROLLER_BASE, DP4_RCSU_CONTROLLER_SIZE)
      Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive) { DP_DP4_APB_INT_INTERRUPT_ID }
@@ -75,9 +90,19 @@ index 7dc54004..bc5413ee 100644
  
    Name (CLKT, Package() {
      Package() {CLK_TREE_DPC4_VIDCLK0, "vid_clk0", \_SB.DP04},
-@@ -994,6 +1013,10 @@ Device (EDP0) {
+@@ -964,6 +990,7 @@ Device (DPBL) {
    })
  }
+ 
++#if ACPI_EDP0_ENABLE
+ Device (EDP0) {
+   Name (_HID, "CIXH5040")
+   Name (_UID, 0x00)
+@@ -993,7 +1020,12 @@ Device (EDP0) {
+     Package() {\_SB.DPBL, \_SB.EDP0, 0},
+   })
+ }
++#endif
  
 +#ifndef ACPI_CGFX_ENABLE
 +#define ACPI_CGFX_ENABLE  1
@@ -86,7 +111,7 @@ index 7dc54004..bc5413ee 100644
  Device (CGFX) {
    Name (_HID, "CIXH5050")
    Name (_UID, 0x0)
-@@ -1023,3 +1046,4 @@ Device (CGFX) {
+@@ -1023,3 +1055,4 @@ Device (CGFX) {
      Interrupt (ResourceConsumer, Level, ActiveHigh, Shared) { DPU_EXT_U_DPU4_IRQ0_INTERRUPT_ID }
    })
  }

@@ -1,0 +1,33 @@
+screen:
+  width: 1920
+  height: 1080
+
+font:
+  path: /usr/share/fonts/Adwaita/AdwaitaSans-Regular.ttf
+  size: 24
+
+colors:
+  bg_main:        "#12151A"
+  bg_header:      "#1A1F27"
+  bg_card:        "#1E242E"
+  bg_row_hover:   "#293241"
+  bg_footer:      "#161A21"
+  bg_modal:       "#222936"
+  border:         "#333D4D"
+  accent:         "#FF6B1A"
+  text_primary:   "#ECF0F5"
+  text_secondary: "#9AA6B8"
+  text_dim:       "#636E7E"
+  cursor_fill:    "#FFFFFF"
+  cursor_outline: "#101010"
+
+layout:
+  header_height: 84
+  footer_height: 52
+  padding: 24
+  row_height: 54
+  main_split_pct: 62
+  border_thickness: 2
+  accent_bar_width: 5
+  card_inner_pad: 16
+  modal_width: 680

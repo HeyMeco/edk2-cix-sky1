@@ -1,0 +1,128 @@
+/** @file
+  Overclock, TDP & Power Management Tuning (live SPI PMCF 0x3FC000) for Orange Pi 6 Plus.
+**/
+    form formid = OVERCLOCK_POWER_FORM_ID,
+      title  = STRING_TOKEN(STR_OC_FORM_TITLE);
+
+      subtitle text = STRING_TOKEN(STR_OC_SEC_DVFS);
+
+      oneof varid = PmConfigVar.Opp100MMode,
+        prompt      = STRING_TOKEN(STR_OC_OPP100M_PROMPT),
+        help        = STRING_TOKEN(STR_OC_OPP100M_HELP),
+        option text = STRING_TOKEN(STR_OC_AUTO_STOCK), value = 0, flags = DEFAULT;
+        option text = STRING_TOKEN(STR_DISABLED),      value = 1, flags = 0;
+        option text = STRING_TOKEN(STR_ENABLED),       value = 2, flags = 0;
+      endoneof;
+
+      oneof varid = PmConfigVar.VminDisableMode,
+        prompt      = STRING_TOKEN(STR_OC_VMIN_DIS_PROMPT),
+        help        = STRING_TOKEN(STR_OC_VMIN_DIS_HELP),
+        option text = STRING_TOKEN(STR_OC_AUTO_STOCK),    value = 0, flags = DEFAULT;
+        option text = STRING_TOKEN(STR_OC_VMIN_ACTIVE),   value = 1, flags = 0;
+        option text = STRING_TOKEN(STR_OC_VMIN_UNLOCK),   value = 2, flags = 0;
+      endoneof;
+
+      oneof varid = PmConfigVar.VminProfileMode,
+        prompt      = STRING_TOKEN(STR_OC_VMIN_PROF_PROMPT),
+        help        = STRING_TOKEN(STR_OC_VMIN_PROF_HELP),
+        option text = STRING_TOKEN(STR_OC_AUTO_STOCK), value = 0, flags = DEFAULT;
+        option text = STRING_TOKEN(STR_OC_PROF_0),     value = 1, flags = 0;
+        option text = STRING_TOKEN(STR_OC_PROF_1),     value = 2, flags = 0;
+        option text = STRING_TOKEN(STR_OC_PROF_2),     value = 3, flags = 0;
+        option text = STRING_TOKEN(STR_OC_PROF_3),     value = 4, flags = 0;
+      endoneof;
+
+      oneof varid = PmConfigVar.NocIdleMode,
+        prompt      = STRING_TOKEN(STR_OC_NOC_IDLE_PROMPT),
+        help        = STRING_TOKEN(STR_OC_NOC_IDLE_HELP),
+        option text = STRING_TOKEN(STR_OC_AUTO_STOCK),  value = 0, flags = DEFAULT;
+        option text = STRING_TOKEN(STR_OC_NOC_DIS),     value = 1, flags = 0;
+        option text = STRING_TOKEN(STR_OC_NOC_L1),      value = 2, flags = 0;
+        option text = STRING_TOKEN(STR_OC_NOC_L2),      value = 3, flags = 0;
+      endoneof;
+
+      subtitle text = STRING_TOKEN(STR_OC_SEC_POWER);
+
+      oneof varid = PmConfigVar.SptMaskMode,
+        prompt      = STRING_TOKEN(STR_OC_SPT_MASK_PROMPT),
+        help        = STRING_TOKEN(STR_OC_SPT_MASK_HELP),
+        option text = STRING_TOKEN(STR_OC_AUTO_STOCK),   value = 0, flags = DEFAULT;
+        option text = STRING_TOKEN(STR_OC_SPT_UNCAP),    value = 1, flags = 0;
+        option text = STRING_TOKEN(STR_OC_SPT_FASTSLOW), value = 2, flags = 0;
+        option text = STRING_TOKEN(STR_OC_SPT_ALL),      value = 3, flags = 0;
+      endoneof;
+
+      numeric varid = PmConfigVar.SptFastPowerMw,
+        prompt  = STRING_TOKEN(STR_OC_SPT_FAST_PROMPT),
+        help    = STRING_TOKEN(STR_OC_SPT_POWER_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2,
+        minimum = 15000,
+        maximum = 65000,
+        step    = 1000,
+        default = 45000,
+      endnumeric;
+
+      numeric varid = PmConfigVar.SptSlowPowerMw,
+        prompt  = STRING_TOKEN(STR_OC_SPT_SLOW_PROMPT),
+        help    = STRING_TOKEN(STR_OC_SPT_POWER_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2,
+        minimum = 15000,
+        maximum = 55000,
+        step    = 1000,
+        default = 35000,
+      endnumeric;
+
+      numeric varid = PmConfigVar.SptDieTempC,
+        prompt  = STRING_TOKEN(STR_OC_SPT_DIE_PROMPT),
+        help    = STRING_TOKEN(STR_OC_SPT_DIE_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2,
+        minimum = 70,
+        maximum = 105,
+        step    = 1,
+        default = 95,
+      endnumeric;
+
+      subtitle text = STRING_TOKEN(STR_OC_SEC_THERMAL);
+
+      oneof varid = PmConfigVar.ThermalTripMode,
+        prompt      = STRING_TOKEN(STR_OC_TRIP_MODE_PROMPT),
+        help        = STRING_TOKEN(STR_OC_TRIP_MODE_HELP),
+        option text = STRING_TOKEN(STR_OC_AUTO_STOCK), value = 0, flags = DEFAULT;
+        option text = STRING_TOKEN(STR_OC_CUSTOM),     value = 1, flags = 0;
+      endoneof;
+
+      numeric varid = PmConfigVar.ThermalTripC,
+        prompt  = STRING_TOKEN(STR_OC_TRIP_C_PROMPT),
+        help    = STRING_TOKEN(STR_OC_TRIP_C_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2,
+        minimum = 75,
+        maximum = 115,
+        step    = 1,
+        default = 105,
+      endnumeric;
+
+      numeric varid = PmConfigVar.WdtTimeoutSec,
+        prompt  = STRING_TOKEN(STR_OC_WDT_PROMPT),
+        help    = STRING_TOKEN(STR_OC_WDT_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2,
+        minimum = 0,
+        maximum = 120,
+        step    = 5,
+        default = 0,
+      endnumeric;
+
+      subtitle text = STRING_TOKEN(STR_OC_SEC_FLASH);
+
+      text
+        help   = STRING_TOKEN(STR_PMCF_APPLY_HELP),
+        text   = STRING_TOKEN(STR_PMCF_APPLY_PROMPT),
+        flags  = INTERACTIVE,
+        key    = QUESTION_PMCF_APPLY_SPI;
+
+      text
+        help   = STRING_TOKEN(STR_PMCF_RESET_HELP),
+        text   = STRING_TOKEN(STR_PMCF_RESET_PROMPT),
+        flags  = INTERACTIVE,
+        key    = QUESTION_PMCF_RESET_SPI;
+
+    endform;

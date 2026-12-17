@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Aristidis Zuguridis <ariszou@gmail.com>
+Date: Mon, 14 Dec 2026 14:47:05 +0200
+Subject: [PATCH] MdeModulePkg/NvmExpressDxe: shut down controllers at
+ ExitBootServices
+
+Invoke NvmeShutdownAllControllers() on EVT_SIGNAL_EXIT_BOOT_SERVICES so NVMe controllers receive CC.SHN normal shutdown notification before OS handoff.
+---
+ .../Bus/Pci/NvmExpressDxe/NvmExpressHci.c     | 19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/MdeModulePkg/Bus/Pci/NvmExpressDxe/NvmExpressHci.c b/MdeModulePkg/Bus/Pci/NvmExpressDxe/NvmExpressHci.c
+index b90c48731c..ca47b72b6d 100644
+--- a/MdeModulePkg/Bus/Pci/NvmExpressDxe/NvmExpressHci.c
++++ b/MdeModulePkg/Bus/Pci/NvmExpressDxe/NvmExpressHci.c
+@@ -15,7 +15,8 @@
+ // The number of NVME controllers managed by this driver, used by
+ // NvmeRegisterShutdownNotification() and NvmeUnregisterShutdownNotification().
+ //
+-UINTN  mNvmeControllerNumber = 0;
++UINTN      mNvmeControllerNumber = 0;
++EFI_EVENT  mNvmeExitBootServicesEvent = NULL;
+ 
+ /**
+   Read Nvm Express controller capability register.
+@@ -1077,6 +1078,17 @@ NvmeRegisterShutdownNotification (
+     } else {
+       DEBUG ((DEBUG_WARN, "NVME: ResetNotification absent! Shutdown notification cannot be performed!\n"));
+     }
++
++    Status = gBS->CreateEvent (
++                    EVT_SIGNAL_EXIT_BOOT_SERVICES,
++                    TPL_CALLBACK,
++                    NvmeShutdownAllControllers,
++                    NULL,
++                    &mNvmeExitBootServicesEvent
++                    );
++    if (EFI_ERROR (Status)) {
++      DEBUG ((DEBUG_WARN, "NVME: failed to register ExitBootServices shutdown event (%r)\n", Status));
++    }
+   }
+ }
+ 
+@@ -1100,5 +1112,10 @@ NvmeUnregisterShutdownNotification (
+       Status = ResetNotify->UnregisterResetNotify (ResetNotify, NvmeShutdownAllControllers);
+       ASSERT_EFI_ERROR (Status);
+     }
++
++    if (mNvmeExitBootServicesEvent != NULL) {
++      gBS->CloseEvent (mNvmeExitBootServicesEvent);
++      mNvmeExitBootServicesEvent = NULL;
++    }
+   }
+ }

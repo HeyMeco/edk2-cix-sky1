@@ -1,0 +1,57 @@
+## @file
+# Modular Graphical Display Engine (drop-in replacement for MdeModulePkg DisplayEngineDxe).
+#
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = DisplayEngine
+  FILE_GUID                      = E660EA85-058E-4b55-A54B-F02F83A24707
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = InitializeDisplayEngine
+  UNLOAD_IMAGE                   = UnloadDisplayEngine
+
+[Sources]
+  Theme.h
+  FontAtlas.h
+  Canvas.h
+  Canvas.c
+  Font.h
+  Font.c
+  Telemetry.h
+  Telemetry.c
+  Input.h
+  Input.c
+  FormRenderer.h
+  FormRenderer.c
+  DisplayEngine.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+  DebugLib
+  BaseMemoryLib
+  BaseLib
+  PrintLib
+  HiiLib
+  MemoryAllocationLib
+
+[Protocols]
+  gEdkiiFormDisplayEngineProtocolGuid   ## PRODUCES
+  gEdkiiFormBrowserEx2ProtocolGuid      ## CONSUMES
+  gEfiHiiPopupProtocolGuid              ## PRODUCES
+  gEfiGraphicsOutputProtocolGuid        ## CONSUMES
+  gEfiSimplePointerProtocolGuid         ## SOMETIMES_CONSUMES
+  gEfiAbsolutePointerProtocolGuid       ## SOMETIMES_CONSUMES
+  gEfiHiiFontProtocolGuid               ## CONSUMES
+  gEfiUsbIoProtocolGuid                 ## SOMETIMES_CONSUMES
+
+[Depex]
+  gEfiHiiDatabaseProtocolGuid AND gEfiHiiConfigRoutingProtocolGuid AND gEdkiiFormBrowserEx2ProtocolGuid

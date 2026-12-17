@@ -11,7 +11,7 @@ flash:
   config_all: edk2-project/Platform/CIX/Sky1/OPI6/spi_flash_config_all.json
   config_ota: edk2-project/Platform/CIX/Sky1/OPI6/spi_flash_config_ota.json
 blobs: manifests/blobs/opi6.json
-# The board BL1/BL2, EC, memory and PM configuration and the board SSDT
+# The board BL1/BL2, EC, memory and PM configuration
 # come from the Orange Pi firmware image (see manifests/vendor-images.json).
 vendor_image: opi6
 acpi_parity:

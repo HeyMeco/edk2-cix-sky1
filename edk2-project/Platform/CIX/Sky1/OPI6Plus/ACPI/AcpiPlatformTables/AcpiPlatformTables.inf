@@ -1,9 +1,8 @@
 ## @file
 #  Board SSDT for the OPI6Plus.
 #
-#  Orange Pi has not published the source of its board SSDT.  The table was
-#  extracted from the vendor firmware image (vendor/orangepi/), and is staged
-#  here as Ssdt.aml by scripts/fetch-blobs.py after a SHA-256 check.
+#  Ssdt.asl is an open ASL source obtained by decompiling the vendor SSDT
+#  (vendor/orangepi/) with iasl -d; it is compiled by iasl at build time.
 #
 #  SPDX-License-Identifier: BSD-2-Clause-Patent
 ##
@@ -15,5 +14,8 @@
   MODULE_TYPE                    = USER_DEFINED
   VERSION_STRING                 = 1.0
 
-[Binaries]
-  ASL|Ssdt.aml|*
+[Sources]
+  Ssdt.asl
+
+[Packages]
+  MdePkg/MdePkg.dec

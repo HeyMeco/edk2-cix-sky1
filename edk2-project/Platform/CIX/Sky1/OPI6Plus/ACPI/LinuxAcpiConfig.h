@@ -144,11 +144,21 @@
 /* DDR controller monitors and the CIX graphics composite node are absent */
 #define ACPI_DCT_ENABLE   0
 #define ACPI_CGFX_ENABLE  0
+#define ACPI_EDP0_ENABLE  0
 
 /* USB2 host 0 and 3 (ports 6 and 9) pin groups */
 #define ACPI_HUB0_EXT_CRS \
     PinGroupFunction (Exclusive, 0x0, "\\_SB.MUX1", 0, "pinctrl_usb6", ResourceConsumer,)
 #define ACPI_HUB3_EXT_CRS \
     PinGroupFunction (Exclusive, 0x0, "\\_SB.MUX1", 0, "pinctrl_usb9", ResourceConsumer,)
+
+/* DP4 drives an on-board PS185 DP-to-HDMI bridge */
+#define DP04_EXT_CRS \
+    PinGroupFunction (Exclusive, 0x0, "\\_SB.MUX0", 0, "pinctrl_dp_to_hdmi_ps185", ResourceConsumer,) \
+    GpioIo (Exclusive, PullNone, 0, 0, IoRestrictionOutputOnly, "\\_SB.GPI0", 0, ResourceConsumer) { 31 }
+#define DP04_EXT_DSD_PROPERTY \
+    Package () { "dp_to_hdmi", "yes" }, \
+    Package () { "pinctrl-names", "default" }, \
+    Package () { "pdb-gpios", Package () { ^DP04, 0, 0, 1 } },
 
 #endif

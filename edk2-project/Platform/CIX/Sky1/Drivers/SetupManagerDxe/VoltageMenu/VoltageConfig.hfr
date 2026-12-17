@@ -1,0 +1,87 @@
+/** @file
+  Unlocked Voltage Rail Overrides (mV) for CIX Sky1.
+**/
+    form formid = VOLTAGE_CONTROL_FORM_ID,
+      title  = STRING_TOKEN(STR_VOLTAGE_CONTROL_FORM_TITLE);
+      subtitle text = STRING_TOKEN(STR_VOLTAGE_SECTION_HDR);
+
+      numeric varid = PlatformSetupVar.VddSocVoltage,
+        prompt  = STRING_TOKEN(STR_VDD_SOC_PROMPT),
+        help    = STRING_TOKEN(STR_VDD_VOLT_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2 | RESET_REQUIRED,
+        minimum = 600,
+        maximum = 1000,
+        step    = 5,
+        default = 750,
+      endnumeric;
+
+      numeric varid = PlatformSetupVar.VddGpuVoltage,
+        prompt  = STRING_TOKEN(STR_VDD_GPU_PROMPT),
+        help    = STRING_TOKEN(STR_VDD_VOLT_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2 | RESET_REQUIRED,
+        minimum = 600,
+        maximum = 1050,
+        step    = 5,
+        default = 800,
+      endnumeric;
+
+      numeric varid = PlatformSetupVar.VddDpuVoltage,
+        prompt  = STRING_TOKEN(STR_VDD_DPU_PROMPT),
+        help    = STRING_TOKEN(STR_VDD_VOLT_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2 | RESET_REQUIRED,
+        minimum = 600,
+        maximum = 1000,
+        step    = 5,
+        default = 750,
+      endnumeric;
+
+      numeric varid = PlatformSetupVar.VddCpuBigCore0Voltage,
+        prompt  = STRING_TOKEN(STR_VDD_BIG0_PROMPT),
+        help    = STRING_TOKEN(STR_VDD_VOLT_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2 | RESET_REQUIRED,
+        minimum = 600,
+        maximum = 1100,
+        step    = 5,
+        default = 800,
+      endnumeric;
+
+      numeric varid = PlatformSetupVar.VddCpuBigCore1Voltage,
+        prompt  = STRING_TOKEN(STR_VDD_BIG1_PROMPT),
+        help    = STRING_TOKEN(STR_VDD_VOLT_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2 | RESET_REQUIRED,
+        minimum = 600,
+        maximum = 1100,
+        step    = 5,
+        default = 800,
+      endnumeric;
+
+      numeric varid = PlatformSetupVar.VddCpuMidCore0Voltage,
+        prompt  = STRING_TOKEN(STR_VDD_MID0_PROMPT),
+        help    = STRING_TOKEN(STR_VDD_VOLT_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2 | RESET_REQUIRED,
+        minimum = 600,
+        maximum = 1100,
+        step    = 5,
+        default = 800,
+      endnumeric;
+
+      numeric varid = PlatformSetupVar.VddCpuMidCore1Voltage,
+        prompt  = STRING_TOKEN(STR_VDD_MID1_PROMPT),
+        help    = STRING_TOKEN(STR_VDD_VOLT_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2 | RESET_REQUIRED,
+        minimum = 600,
+        maximum = 1100,
+        step    = 5,
+        default = 800,
+      endnumeric;
+
+      numeric varid = PlatformSetupVar.VddCpuLitCoreVoltage,
+        prompt  = STRING_TOKEN(STR_VDD_LIT_PROMPT),
+        help    = STRING_TOKEN(STR_VDD_VOLT_HELP),
+        flags   = DISPLAY_UINT_DEC | NUMERIC_SIZE_2 | RESET_REQUIRED,
+        minimum = 600,
+        maximum = 1050,
+        step    = 5,
+        default = 800,
+      endnumeric;
+    endform;

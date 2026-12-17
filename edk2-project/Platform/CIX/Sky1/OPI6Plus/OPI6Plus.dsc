@@ -155,7 +155,7 @@
   GpioTableLib|Platform/CIX/Sky1/OPI6Plus/Library/GpioTableLib/GpioTableLib.inf
   PlatformConfigParamsHookLib|Platform/CIX/Sky1/Library/PlatformConfigParamsHookLib/PlatformConfigParamsHookLib.inf
   ConfigParamsHookLib|Platform/CIX/Sky1/Library/ConfigParamsHookLib/ConfigParamsHookLib.inf
-  PlatformEnvHookLib|Platform/CIX/Sky1/Merak/Library/PlatformEnvHookLib/PlatformEnvHookLib.inf
+  PlatformEnvHookLib|Platform/CIX/Sky1/OPI6Plus/Library/PlatformEnvHookLib/PlatformEnvHookLib.inf
   RealTimeClockLib|Platform/CIX/Sky1/Library/Ra8900ceRealTimeClockLib/Ra8900ceRealTimeClockLib.inf
 
   PlatformBootHookLib|Platform/CIX/Sky1/Merak/Library/PlatformBootHookLib/PlatformBootHookLib.inf
@@ -285,7 +285,6 @@
 !if $(DYNAMIC_ACPI_CPU_ENABLE) == TRUE
   GCC:*_*_*_CC_FLAGS              = -DDYNAMIC_ACPI_CPU_ENABLE
   GCC:*_*_*_ASLPP_FLAGS           = -DDYNAMIC_ACPI_CPU_ENABLE
-  GCC:*_*_*_ASLPP_FLAGS           = -DDYNAMIC_ACPI_CPU_ENABLE
 !endif
 
 !if $(SOC_GPIO_INTR_ENABLE) == TRUE
@@ -310,6 +309,7 @@
 #
 ################################################################################
 [PcdsFixedAtBuild.common]
+  gCixTokenSpaceGuid.PcdAcpiCsiDmaEnable|FALSE
 !if $(TARGET) == RELEASE
   gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"$(UEFI_FW_STAGE)-W$(COMPILE_BUILD_DATE)-$(COMPILE_COMMIT_HASH)"
 !else
@@ -452,8 +452,12 @@
 
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoHorizontalResolution|1920
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoVerticalResolution|1080
-  gEfiMdeModulePkgTokenSpaceGuid.PcdSetupVideoHorizontalResolution|800
-  gEfiMdeModulePkgTokenSpaceGuid.PcdSetupVideoVerticalResolution|600
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSetupVideoHorizontalResolution|1920
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSetupVideoVerticalResolution|1080
+  gEfiMdeModulePkgTokenSpaceGuid.PcdConOutColumn|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdConOutRow|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSetupConOutColumn|240
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSetupConOutRow|56
 
   gCixPlatformTokenSpaceGuid.PcdDynamicUint64Test|0x11111111
 !if $(COMPILE_SYSTEM_LOADER) == android
