@@ -84,7 +84,7 @@ recovered from the vendor images ([provenance](provenance/orangepi.md)):
 | Pin multiplexing, GPIO init | `Library/PinMuxTableLib`, `GpioTableLib`, generated from the tables in the vendor `PlatformDxe` (`scripts/extract/gen_iolibs.py`) |
 | Platform hooks | Plus: Merak's; OPI6: Merak's without the EC-driven hooks, as in the vendor image |
 | DSDT | CIX 2026Q3 source; board differences through `ACPI/LinuxAcpiConfig.h` and the guards added by `patches/2026Q3/edk2-platforms/0001-*` |
-| SSDT | the vendor table, extracted from the vendor image (`vendor/orangepi/<board>/Ssdt.aml`) |
+| SSDT | `ACPI/AcpiPlatformTables/Ssdt.asl`, the vendor table decompiled with `iasl -d` and compiled by the EDK2 build |
 | BL1, BL2, EC, memory and PM configuration | the vendor image regions (`vendor/orangepi/<board>/`), verified by hash |
 | SMBIOS | Merak's, with Orange Pi names |
 
@@ -226,7 +226,7 @@ git checkout --detach <pinned-commit>
 
 1. `prepare.py`: submodule commits, sparse checkout, patch queue.
 2. `fetch-blobs.py`: stage and verify every blob in `manifests/blobs/<board>.json`
-   into the board package (`Firmwares/`, Orange Pi SSDT).
+   into the board package (`Firmwares/`).
 3. EDK2 `build` (`-a AARCH64 -t GCC5`, `ACPI_BOOT_ENABLE=1`, SPI variables,
    StandaloneMM) with the board DSC.
 4. Staging as in CIX `build_and_package.sh`: CIX base firmware, board

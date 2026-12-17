@@ -23,6 +23,7 @@ prove identical code, and nothing here has been built or boot-tested.
 | `ec_fw.bin` | ITE 8051 EC firmware (`ITE EC-V00.1`, `EC V1.13`) | none | no |
 | `Silicon/CIX/Sky1/Drivers/*.efi`, `Platform/CIX/Sky1/Library/*.lib` | CIX DXE drivers and libraries (CIX Jenkins build paths in the debug directory) | none, except `NorFlashStmmRuntimeDxe`, `I2cDxe`, `SpiDxe` in `edk2-platforms` | small drivers could be clean-roomed; PCIe, TypeC PHY, DPU, CDNSP are large |
 | `FlashUpdate.efi` (`edk2-non-osi/Platform/CIX/Sky1/FlashTool`) | UEFI shell flash tool | open replacement in [Application/FlashUpdate](../edk2-project/Platform/CIX/Sky1/Application/FlashUpdate/README.md) | yes: built with every board, CIX's options and driver calls ([differences](../edk2-project/Platform/CIX/Sky1/Application/FlashUpdate/differences.md)) |
+| Orange Pi board `Ssdt.aml` | ACPI SSDT from the vendor image | decompiled with `iasl -d` to open ASL (`OPI6*/ACPI/AcpiPlatformTables/Ssdt.asl`) | yes: compiled by `iasl` in the EDK2 build, no longer a blob |
 | `fiptool`, `cert_create` | host tools | TF-A `tools/` | yes |
 | `cix_package_tool`, `cert_uefi_create_rsa` | host tools | binaries only (`cixtech/cix_package-tool`) | packer simple enough to reimplement |
 
